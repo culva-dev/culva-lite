@@ -175,7 +175,10 @@ culva recall "部署在什么时候" --partition "$PARTITION-b" 2>/dev/null \
 echo "ok: export/import"
 
 culva forget "$SID" >/dev/null
-culva recall "部署在什么时候" 2>/dev/null \
-  | grep -q '"passed"' && fail "purged source still recalls"
+# The imported copy and the lesson can still answer, so judge the purge by the
+# evidence: this source id must be gone, and something else must still answer.
+PURGED=$(culva recall "部署在什么时候" 2>/dev/null || true)
+grep -q "\"source_id\": \"$SID\"" <<<"$PURGED" && fail "purged source still answers"
+grep -q '"passed"' <<<"$PURGED" || fail "purge took the only answer with it"
 echo "ok: purge"
 echo "ACCEPTANCE PASSED"
