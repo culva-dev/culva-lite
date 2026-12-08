@@ -42,64 +42,7 @@ case "${1:-}" in
     echo "CULVA_BASE_URL=http://127.0.0.1:${CULVA_PORT:-8790}"
     echo "CULVA_API_KEY=$token"
     ;;
-  demo)
-    # Fixed corpus so a recording shows every verdict reproducibly. Runs on a
-    # throwaway partition and leaves it behind; `destroy` drops everything.
-    P="repo-demo"
-    t0=$(date +%s%N)
-    cli remember "Retry cap is 3; upstream 502s spike under load." --topic ops \
-      --partition "$P" --idempotency-key demo-0001 >/dev/null
-    for _ in $(seq 1 20); do
-      out=$(cli recall "What is the retry cap?" --partition "$P" 2>/dev/null) && break
-      sleep 3
-    done
-    t1=$(date +%s%N)
-    echo "== 1. supported question"
-    printf '%s\n' "$out" | sed 's/^/   /'
-    src=$(printf '%s\n' "$out" | sed -n 's/.*"source_id": *"\([^"]*\)".*/\1/p' | head -1)
-    echo "   answered in $(( (t1 - t0) / 1000000 )) ms, with the source it used"
-
-    echo
-    echo "== 2. a paraphrase with no shared term"
-    cli recall "How many attempts before giving up?" --partition "$P" 2>/dev/null \
-      | sed 's/^/   /' || true
-
-    echo
-    echo "== 3. a partition that holds nothing"
-    cli recall "What is the retry cap?" --partition repo-demo-empty 2>/dev/null \
-      | sed 's/^/   /' || true
-
-    echo
-    echo "== 4. a handoff envelope, sealed and checked offline"
-    case=""
-    for _ in $(seq 1 15); do
-      case=$(cli case-create "demo case" --acceptance "recall answers with a source" \
-        --partition "$P" 2>/dev/null | sed -n 's/.*"case_id": *"\([^"]*\)".*/\1/p')
-      [ -n "$case" ] && break
-      sleep 1
-    done
-    cli artifact "$case" "answer came from $src" --partition "$P" >/dev/null 2>&1 || true
-    cli case-envelope "$case" --version 1 > /tmp/culva-demo-envelope.json 2>/dev/null
-    if [ -s /tmp/culva-demo-envelope.json ]; then
-      python3 - <<'PYDEMO'
-import hashlib, json, pathlib
-doc = json.loads(pathlib.Path("/tmp/culva-demo-envelope.json").read_text())
-stored = doc.pop("envelope_sha256", "")
-body = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-print("   case:", doc["case_id"], "versions:", doc["state_version"])
-print("   seal:", stored[:16] + "…")
-print("   verifies offline:", hashlib.sha256(body.encode()).hexdigest() == stored)
-doc["owner"] = "someone-else"
-body = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-print("   one changed character breaks it:", hashlib.sha256(body.encode()).hexdigest() != stored)
-PYDEMO
-    else
-      echo "   (case tools need the compose env; skipped)"
-    fi
-
-    echo
-    echo "1 answer with its source, 2 honest refusals, 1 sealed handoff. The store is local."
-    ;;
+  demo) exec "$(dirname "$0")/../demo/proof.sh" ;;
   destroy)
     yes=""
     [ "${2:-}" = "--yes" ] && yes=1

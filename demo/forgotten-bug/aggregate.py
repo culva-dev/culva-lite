@@ -1,39 +1,30 @@
 #!/usr/bin/env python3
-"""Collect the metrics of every finished round into one table."""
+"""Summarise rounds.
+
+    aggregate.py           # scripted rounds under /mnt/intel/tmp/forgotten-bug
+    aggregate.py --live    # live rounds under /mnt/intel/tmp
+"""
 import json
 import sys
 from pathlib import Path
 
-DEFAULT_ROOT = Path("/mnt/intel/tmp/forgotten-bug")
+live = "--live" in sys.argv
+args = [a for a in sys.argv[1:] if a != "--live"]
+root = Path(args[0] if args else ("/mnt/intel/tmp" if live else "/mnt/intel/tmp/forgotten-bug"))
+pattern = "live-*/metrics.json" if live else "r*-*/metrics.json"
+keys = ("b_tokens", "b_turns", "b_ms", "tokens_est", "handoff_ms")
 
+rows = [json.loads(p.read_text()) for p in sorted(root.glob(pattern))]
+if not rows:
+    print("no rounds under", root)
+    raise SystemExit(1)
 
-def main() -> int:
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_ROOT
-    rows = []
-    for path in sorted(root.glob("r*-*/metrics.json")):
-        rows.append(json.loads(path.read_text()))
-    if not rows:
-        print("no runs under", root)
-        return 1
-    arms = {}
-    for row in rows:
-        arms.setdefault(row["arm"], []).append(row)
-    for arm, items in sorted(arms.items()):
-        n = len(items)
-        mean = lambda key: round(sum(i.get(key, 0) for i in items) / n, 1)
-        print(json.dumps({
-            "arm": arm,
-            "runs": n,
-            "success": sum(bool(i.get("success")) for i in items),
-            "repeated_failure": sum(bool(i.get("repeated_failure")) for i in items),
-            "adjudicated": sum(1 for i in items if i.get("adjudication") == "accepted"),
-            "mean_handoff_ms": mean("handoff_ms"),
-            "mean_tokens_est": mean("tokens_est"),
-            "seals_intact": sum(bool(i.get("envelope_intact")) for i in items),
-            "tamper_detected": sum(bool(i.get("envelope_tamper_detected")) for i in items),
-        }, sort_keys=True))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+for arm in sorted({r["arm"] for r in rows}):
+    items = [r for r in rows if r["arm"] == arm]
+    mean = lambda k: round(sum(i.get(k, 0) or 0 for i in items) / len(items), 1)
+    print(json.dumps({
+        "arm": arm,
+        "rounds": len(items),
+        "success": sum(bool(i.get("success")) for i in items),
+        **{f"mean_{k}": mean(k) for k in keys},
+    }, sort_keys=True))

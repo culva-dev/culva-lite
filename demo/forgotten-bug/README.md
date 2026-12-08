@@ -17,13 +17,13 @@ normally has: a notes file and the raw log.
 `live.sh` runs this on the core repository: the defect is a real one (the case
 pool hands out a connection that died with postgres, so the first case call
 after a restart answers 500 with `AdminShutdown`) and its regression test is
-hidden from both agents. `run.py` runs a smaller version on a synthetic
+hidden from both agents. `scripted/run.py` runs a smaller version on a synthetic
 twelve-record ingest.
 
 ```bash
 # scripted, fast
-python3 demo/forgotten-bug/run.py --arm culva  --round 1
-python3 demo/forgotten-bug/run.py --arm native --round 1
+python3 demo/forgotten-bug/scripted/run.py --arm culva  --round 1
+python3 demo/forgotten-bug/scripted/run.py --arm native --round 1
 
 # live, real models (needs the core worktree and a stack on 28100)
 ./demo/forgotten-bug/live.sh culva  1
@@ -62,7 +62,7 @@ the handoff, not the debugging.
 
 Both agents are **scripted**, not model-driven, so the numbers are repeatable and
 free but they do model rather than observe an LLM. The control arm's "B retries
-first" is a rule in `agent_b.py`, not something a model chose. The native arm
+first" is a rule in `scripted/agent_b.py`, not something a model chose. The native arm
 still gets the file under repair, so the comparison is about the handoff, not
 about B's ability to read code.
 
