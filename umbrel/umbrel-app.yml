@@ -28,5 +28,5 @@ releaseNotes: >-
   CHANGELOG steps. Source purge, export/import, the local UI and full teardown
   work. Images are multi-arch; a Pi has not been measured yet. Recall is
   lexical-first, so a paraphrase without a shared term can be refused.
-submitter: VeridicalTech
+submitter: culva-dev
 submission: https://github.com/culva-dev/culva-lite
