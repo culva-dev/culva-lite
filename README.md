@@ -1,4 +1,4 @@
-# Culva Lite
+# Culva Polaris
 
 Self-hosted, offline memory for agents. Answers must be backed by a stored
 source; unsupported questions are refused with a reason (`no_candidate`,

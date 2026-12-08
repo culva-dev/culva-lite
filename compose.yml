@@ -1,9 +1,10 @@
 # Direct-install compose. No build: every service pulls a published image.
 #
-#   CULVA_IMAGE=ghcr.io/veridicaltech/culva-personal:0.1.8-personal
-#   CULVA_EMBED_IMAGE=ghcr.io/veridicaltech/culva-personal-embed:0.1.8-personal
+#   CULVA_IMAGE=ghcr.io/culva-dev/culva-personal:0.2.0-personal
+#   CULVA_EMBED_IMAGE=ghcr.io/culva-dev/culva-personal-embed:0.2.0-personal
 #
-# The defaults below are pinned by digest; override both only together.
+# The defaults below carry the release tag; append `@sha256:<digest>` to both
+# when the release publishes its digests. Override both only together.
 #
 # The API publishes on loopback only, for the CLI and the local page. Store
 # packages (umbrel/) drop the host port and let the store proxy front it.
@@ -68,6 +69,7 @@ services:
       - ./postgres-history-deletion-v6.sql:/migrations/032-history-deletion-v6.sql:ro
       - ./postgres-history-deletion-v7.sql:/migrations/034-history-deletion-v7.sql:ro
       - ./postgres-context-artifacts-v1.sql:/migrations/033-context-artifacts-v1.sql:ro
+      - ./postgres-vector-externalization-v1.sql:/migrations/022-vector-externalization-v1.sql:ro
       - ./postgres-candidate-projections-v1.sql:/migrations/023-candidate-projections-v1.sql:ro
       - ./postgres-recall-usage-v1.sql:/migrations/036-recall-usage-v1.sql:ro
       - ./postgres-consolidation-v6.sql:/migrations/020-consolidation-v6.sql:ro
@@ -81,7 +83,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ${CULVA_EMBED_IMAGE:-ghcr.io/veridicaltech/culva-personal-embed:0.1.8-personal@sha256:123515c474a2ef7e8fc61ffb37afb403e4a2e1513739221dfe30f271619b889d}
+    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.0-personal}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -97,7 +99,7 @@ services:
       retries: 10
 
   saas_api:
-    image: ${CULVA_IMAGE:-ghcr.io/veridicaltech/culva-personal:0.1.8-personal@sha256:77c2472ad70fec178ec5edf211be6cd6c5e842f113dc0fe9c261ad1e1fa9357e}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.0-personal}
     ports:
       - "127.0.0.1:${CULVA_PORT:-8790}:8000"
     volumes:
@@ -145,7 +147,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${CULVA_IMAGE:-ghcr.io/veridicaltech/culva-personal:0.1.8-personal@sha256:77c2472ad70fec178ec5edf211be6cd6c5e842f113dc0fe9c261ad1e1fa9357e}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.0-personal}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]

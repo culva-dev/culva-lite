@@ -1,5 +1,8 @@
 # SPM Lite 0.1.0
 
+> Historical release notes: names are as shipped at the time. The product is now
+> Culva Polaris; images are `ghcr.io/culva-dev/…`, the CLI is `bin/culva-local`.
+
 Offline, self-hosted memory for MCP agents. Runs on your machine: Postgres with
 pgvector and a bundled ONNX embedding model, no account, no telemetry, no
 external API.

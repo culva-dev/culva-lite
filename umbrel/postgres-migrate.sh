@@ -21,11 +21,20 @@ if (( schema_version < 9 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
     -f /migrations/001-saas.sql
 fi
-if (( schema_version < 10 )); then
-  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-    -f /migrations/009-recall-metadata-v10.sql
-fi
 PGHOST="$POSTGRES_HOST" bash /migrations/002-roles.sh
+
+# Lineage (008) creates saas_derived_lineage, which consolidation v3 alters;
+# the consolidation block must therefore run after it (2026-12-04).
+migration_008="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'lineage_graph_expansion'), '0') end")"
+if [[ ! "$migration_008" =~ ^[0-9]+$ ]]; then
+  echo "invalid lineage_graph_expansion schema version: $migration_008" >&2
+  exit 1
+fi
+if (( migration_008 < 1 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/008-lineage-graph.sql
+fi
 
 migration_005="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
   "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'consolidation'), '0') end")"
@@ -44,7 +53,7 @@ fi
 # is guarded inside v3, so a fresh database converges in one pass.
 if (( migration_005 < 3 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-    -f /migrations/010-consolidation-v3.sql
+    -f /migrations/030-consolidation-v3.sql
 fi
 if (( migration_005 < 4 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
@@ -57,6 +66,14 @@ fi
 if (( migration_005 < 6 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
     -f /migrations/020-consolidation-v6.sql
+fi
+
+# v10 alters saas_consolidation_scopes, which postgres-init.sql creates on a
+# fresh volume but 005/010/011 create on a database that predates it. Run it
+# after the consolidation block, never before (2026-12-04).
+if (( schema_version < 10 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/009-recall-metadata-v10.sql
 fi
 
 migration_003="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
@@ -75,7 +92,15 @@ if (( migration_003 < 4 )); then
 fi
 if (( migration_003 < 5 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-    -f /migrations/018-history-deletion-v5.sql
+    -f /migrations/031-history-deletion-v5.sql
+fi
+if (( migration_003 < 6 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/032-history-deletion-v6.sql
+fi
+if (( migration_003 < 7 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/034-history-deletion-v7.sql
 fi
 
 context_artifacts_version="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
@@ -86,7 +111,18 @@ if [[ ! "$context_artifacts_version" =~ ^[0-9]+$ ]]; then
 fi
 if (( context_artifacts_version < 1 )); then
   psql --set=ON_ERROR_STOP=1 --single-transaction -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-    -f /migrations/021-context-artifacts-v1.sql
+    -f /migrations/033-context-artifacts-v1.sql
+fi
+
+recall_usage_version="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select coalesce((select version from public.culva_schema_versions where component='recall_usage'),0)")"
+if [[ ! "$recall_usage_version" =~ ^[0-9]+$ ]]; then
+  echo "invalid recall_usage schema version" >&2
+  exit 1
+fi
+if (( recall_usage_version < 1 )); then
+  psql --set=ON_ERROR_STOP=1 --single-transaction -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/036-recall-usage-v1.sql
 fi
 
 migration_004="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
@@ -122,17 +158,6 @@ if (( migration_007 < 1 )); then
     -f /migrations/007-observation-lookup.sql
 fi
 
-migration_008="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
-  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'lineage_graph_expansion'), '0') end")"
-if [[ ! "$migration_008" =~ ^[0-9]+$ ]]; then
-  echo "invalid lineage_graph_expansion schema version: $migration_008" >&2
-  exit 1
-fi
-if (( migration_008 < 1 )); then
-  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-    -f /migrations/008-lineage-graph.sql
-fi
-
 migration_010="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
   "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'core_topic_index'), '0') end")"
 if [[ ! "$migration_010" =~ ^[0-9]+$ ]]; then
@@ -166,6 +191,54 @@ if (( migration_017 < 1 )); then
     -f /migrations/017-records-value-trgm-index.sql
 fi
 
+migration_018="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'candidates_source_scoped_index'), '0') end")"
+if [[ ! "$migration_018" =~ ^[0-9]+$ ]]; then
+  echo "invalid candidates_source_scoped_index schema version: $migration_018" >&2
+  exit 1
+fi
+if (( migration_018 < 2 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/018-candidates-source-scoped-index.sql
+fi
+
+# Externalize saas_candidates.vector before the projections view selects it.
+# recall_metadata v10 is stamped by postgres-init.sql, so ensure_schema() never
+# reaches that column's DDL on a fresh install; the version gate below is what
+# installs it. Candidate projections (023) fail on a fresh database without it.
+migration_vector_externalization="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'vector_externalization'), '0') end")"
+if [[ ! "$migration_vector_externalization" =~ ^[0-9]+$ ]]; then
+  echo "invalid vector_externalization schema version: $migration_vector_externalization" >&2
+  exit 1
+fi
+if (( migration_vector_externalization < 1 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/022-vector-externalization-v1.sql
+fi
+
+migration_projections="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'candidate_projections'), '0') end")"
+if [[ ! "$migration_projections" =~ ^[0-9]+$ ]]; then
+  echo "invalid candidate_projections schema version: $migration_projections" >&2
+  exit 1
+fi
+if (( migration_projections < 1 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/023-candidate-projections-v1.sql
+fi
+
+migration_retention_sweep="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'retention_sweep_index'), '0') end")"
+if [[ ! "$migration_retention_sweep" =~ ^[0-9]+$ ]]; then
+  echo "invalid retention_sweep_index schema version: $migration_retention_sweep" >&2
+  exit 1
+fi
+if (( migration_retention_sweep < 1 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/037-retention-sweep-index.sql
+fi
+
 migration_009="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
   "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'worker_generation_lock'), '0') end")"
 if [[ ! "$migration_009" =~ ^[0-9]+$ ]]; then
@@ -186,6 +259,39 @@ fi
 if (( migration_014 < 1 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
     -f /migrations/014-candidates-readiness-index.sql
+fi
+
+migration_015="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'extraction_jobs_index'), '0') end")"
+if [[ ! "$migration_015" =~ ^[0-9]+$ ]]; then
+  echo "invalid extraction_jobs_index schema version: $migration_015" >&2
+  exit 1
+fi
+if (( migration_015 < 1 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/015-extraction-jobs-index.sql
+fi
+
+migration_021="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'partition_readiness_index'), '0') end")"
+if [[ ! "$migration_021" =~ ^[0-9]+$ ]]; then
+  echo "invalid partition_readiness_index schema version: $migration_021" >&2
+  exit 1
+fi
+if (( migration_021 < 1 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/035-partition-readiness-index.sql
+fi
+
+migration_022="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'sources_search_tsv'), '0') end")"
+if [[ ! "$migration_022" =~ ^[0-9]+$ ]]; then
+  echo "invalid sources_search_tsv schema version: $migration_022" >&2
+  exit 1
+fi
+if (( migration_022 < 1 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/038-sources-search-tsv.sql
 fi
 
 # ---------------------------------------------------------------------------

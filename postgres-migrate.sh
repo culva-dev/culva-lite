@@ -202,6 +202,21 @@ if (( migration_018 < 2 )); then
     -f /migrations/018-candidates-source-scoped-index.sql
 fi
 
+# Externalize saas_candidates.vector before the projections view selects it.
+# recall_metadata v10 is stamped by postgres-init.sql, so ensure_schema() never
+# reaches that column's DDL on a fresh install; the version gate below is what
+# installs it. Candidate projections (023) fail on a fresh database without it.
+migration_vector_externalization="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'vector_externalization'), '0') end")"
+if [[ ! "$migration_vector_externalization" =~ ^[0-9]+$ ]]; then
+  echo "invalid vector_externalization schema version: $migration_vector_externalization" >&2
+  exit 1
+fi
+if (( migration_vector_externalization < 1 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/022-vector-externalization-v1.sql
+fi
+
 migration_projections="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
   "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'candidate_projections'), '0') end")"
 if [[ ! "$migration_projections" =~ ^[0-9]+$ ]]; then

@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.VeridicalTech/culva-mcp",
+  "name": "io.github.culva-dev/culva-mcp",
   "title": "Culva",
   "description": "Evidence-gated agent memory: cites a stored source or refuses. Hosted or fully local.",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "websiteUrl": "https://culva.dev",
   "repository": {
     "url": "https://github.com/culva-dev/culva-lite",
@@ -13,7 +13,7 @@
     {
       "registryType": "oci",
       "registry": "https://ghcr.io",
-      "identifier": "ghcr.io/veridicaltech/culva-personal:0.1.6-personal",
+      "identifier": "ghcr.io/culva-dev/culva-personal:0.2.0-personal",
       "transport": {
         "type": "streamable-http",
         "url": "http://127.0.0.1:8790/mcp"
@@ -43,7 +43,7 @@
       "registryType": "npm",
       "registry": "https://registry.npmjs.org",
       "identifier": "@culva/culva-mcp",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       },
