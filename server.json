@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.culva-dev/culva-mcp",
-  "title": "Culva",
-  "description": "Evidence-gated agent memory: cites a stored source or refuses. Hosted or fully local.",
+  "title": "Culva Ledger",
+  "description": "Culva Ledger is evidence-gated agent memory: it cites a stored source or refuses. Hosted or fully local.",
   "version": "0.4.0",
   "websiteUrl": "https://culva.dev",
   "repository": {

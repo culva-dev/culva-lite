@@ -1,6 +1,6 @@
 # Changelog
 
-> Product name: Culva Polaris (short brand: Culva). Historical entries below,
+> Product name: Culva Ledger (short brand: Culva). Historical entries below,
 > the `RELEASE-*.md` files and the 2026-08-23 report keep the names in use at
 > the time (`SPM`, `spm-local`, `spm-*`, `@spmos/spm-mcp`, `SPM_*`).
 
