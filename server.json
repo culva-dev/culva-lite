@@ -70,7 +70,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://api.spmos.ai/mcp"
+      "url": "https://api.culva.dev/mcp"
     }
   ]
 }
