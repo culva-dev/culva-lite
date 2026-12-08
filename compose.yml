@@ -117,6 +117,9 @@ services:
       CULVA_PROVIDER_CATALOG_LIVE: "false"
       CULVA_RECALL_MULTISIGNAL_SEMANTIC_ADMISSION_ENABLED: "true"
       CULVA_RECALL_VECTOR_WITNESS_MIN_SCORE: "0.42"
+      # Characters one rendered memory answer may carry. 200k is generous for a person reading a
+      # UI and enormous for an agent paying per token; a bench or a tight budget lowers it.
+      CULVA_RECALL_ASSEMBLY_CHAR_BUDGET: ${CULVA_RECALL_ASSEMBLY_CHAR_BUDGET:-200000}
       CULVA_SAAS_TOKEN_ISSUER: culva-local
       CULVA_SAAS_TOKEN_AUDIENCE: culva-local
       CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID:?generate it}
