@@ -75,6 +75,9 @@ Register the stdio server with an MCP client (no URL or key needed):
 claude mcp add culva -- "$PWD/bin/culva-local" mcp
 ```
 
+[demo/forgotten-bug](demo/forgotten-bug) is the handoff experiment: two agents on
+one case, with and without the ledger, measured.
+
 Full steps, the state file and the CLI: [INSTALL.md](INSTALL.md). Backup,
 restore and upgrade: [OPERATIONS.md](OPERATIONS.md). Every image digest is
 signed keyless; [SECURITY.md](SECURITY.md) has the `cosign verify` command.
