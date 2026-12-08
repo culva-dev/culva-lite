@@ -2,19 +2,37 @@
 
 One case. Two agents. Zero lost context.
 
-Agent A hits a rate limit, works out the ceiling, records the failed attempt and
-the decision, then stops. Agent B picks the case up in a fresh process and fixes
-the client without redoing A's dead end. The same task runs a second time with
-the handoff an agent normally has: a notes file and the raw log.
+Two ways to run it:
+
+- **`live.sh`** — real models in two fresh sessions against the real core
+  repository and a real stack. This is the one to believe.
+- **`run.py`** — scripted, deterministic, free. Useful for a quick check, and
+  the numbers it produces are a floor.
+
+Agent A hits a defect, works out the cause, records the failed attempts and the
+decision, then stops. Agent B picks the case up in a fresh session and fixes it
+without redoing A's dead end. The same task runs again with the handoff an agent
+normally has: a notes file and the raw log.
+
+`live.sh` runs this on the core repository: the defect is a real one (the case
+pool hands out a connection that died with postgres, so the first case call
+after a restart answers 500 with `AdminShutdown`) and its regression test is
+hidden from both agents. `run.py` runs a smaller version on a synthetic
+twelve-record ingest.
 
 ```bash
-# needs a running stack: bin/culva-local init && bin/culva-local up
+# scripted, fast
 python3 demo/forgotten-bug/run.py --arm culva  --round 1
 python3 demo/forgotten-bug/run.py --arm native --round 1
+
+# live, real models (needs the core worktree and a stack on 28100)
+./demo/forgotten-bug/live.sh culva  1
+./demo/forgotten-bug/live.sh native 1
 ```
 
-Each run prints one JSON line and writes `metrics.json` under
-`/mnt/intel/tmp/forgotten-bug/r<round>-<arm>/`.
+Live rounds write `metrics.json` and both agent JSON results to
+`/mnt/intel/tmp/live-<round>-<arm>/`; scripted rounds write theirs to
+`/mnt/intel/tmp/forgotten-bug/r<round>-<arm>/` and print one JSON line.
 
 ## What is under test
 
