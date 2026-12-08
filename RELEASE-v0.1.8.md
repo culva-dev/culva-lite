@@ -1,7 +1,7 @@
 # SPM Lite 0.1.8
 
 > Historical release notes: names are as shipped at the time. The product is now
-> Culva Polaris; images are `ghcr.io/culva-dev/…`, the CLI is `bin/culva-local`.
+> Culva Ledger; images are `ghcr.io/culva-dev/…`, the CLI is `bin/culva-local`.
 > Upgrading a data volume across the rename needs the steps in CHANGELOG.md.
 
 Schema and behaviour parity with the hosted data plane, on the same local

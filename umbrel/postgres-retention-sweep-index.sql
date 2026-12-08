@@ -1,4 +1,4 @@
--- retention_sweep_index v1 (2026-11-14, bd Culva-Ledger-ua1).
+-- retention_sweep_index v1 (2026-11-14, bd SPM-Polaris-ua1).
 --
 -- The ring-hygiene sweep filters one scope by
 --   candidate_source_id like 'gateway:%' and candidate_source_id ~ <lane>

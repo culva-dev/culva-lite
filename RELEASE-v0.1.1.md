@@ -1,7 +1,7 @@
 # SPM Lite 0.1.1
 
 > Historical release notes: names are as shipped at the time. The product is now
-> Culva Polaris; images are `ghcr.io/culva-dev/…`, the CLI is `bin/culva-local`.
+> Culva Ledger; images are `ghcr.io/culva-dev/…`, the CLI is `bin/culva-local`.
 
 Offline, self-hosted memory for MCP agents. Answers are evidence-gated: a
 question is answered only when a stored source supports it, otherwise the call
