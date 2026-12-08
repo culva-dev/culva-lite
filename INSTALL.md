@@ -34,12 +34,13 @@ dimensions, MIT) baked into the image; set `CULVA_LOCAL_EMBEDDING_BACKEND=hash`
 only to trade quality for image size.
 
 Claude Code and other local MCP hosts can run `bin/culva-local mcp` as a stdio
-server, which needs no URL or key. Hosts that only speak HTTP can use the
-`@culva/culva-mcp` shim against the local endpoint:
+server, which needs no URL or key. Hosts that only speak HTTP can run the MCP
+shim against the local endpoint. The shim is not on npm under its new name yet,
+so use the published release, which reads `SPM_API_KEY` and `SPM_BASE_URL`:
 
 ```bash
 bin/culva-local endpoint     # prints CULVA_BASE_URL and CULVA_API_KEY
-CULVA_BASE_URL=http://127.0.0.1:8790 CULVA_API_KEY=<token> npx -y @culva/culva-mcp
+SPM_BASE_URL=http://127.0.0.1:8790 SPM_API_KEY=<token> npx -y @spmos/spm-mcp@0.3.3
 ```
 
 `bin/culva-local endpoint` prints the local bearer; it is the same secret the

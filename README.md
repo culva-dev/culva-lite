@@ -91,5 +91,6 @@ lexical-first: a paraphrase without a shared term can be refused.
 
 [Community Edition](LICENSE-COMMUNITY.md); the everyday questions (team use,
 consulting, redistribution, forks) are answered in plain language in the
-[licence FAQ](LICENSE-FAQ.md). The `@culva/culva-mcp` client is MIT in its own
-repository.
+[licence FAQ](LICENSE-FAQ.md). The MCP client is MIT in its own repository; it is
+`@culva/culva-mcp` once npm has the new name, and installs today as
+`@spmos/spm-mcp`.
