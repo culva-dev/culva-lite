@@ -34,11 +34,11 @@ alter table saas_sources
 create index if not exists saas_sources_search_tsv_idx
   on saas_sources using gin (search_tsv);
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('sources_search_tsv', 1, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = case
-    when spm_schema_versions.version < excluded.version then excluded.applied_at
-    else spm_schema_versions.applied_at
+    when culva_schema_versions.version < excluded.version then excluded.applied_at
+    else culva_schema_versions.applied_at
   end;

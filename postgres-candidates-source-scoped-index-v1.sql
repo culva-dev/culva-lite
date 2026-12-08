@@ -56,8 +56,8 @@ create index saas_candidates_ready_source_scope_idx
     candidate_tombstone_state
   );
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('candidates_source_scoped_index', 2, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

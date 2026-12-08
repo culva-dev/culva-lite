@@ -7,23 +7,23 @@
 --
 -- Root cause: v2 deliberately keeps saas_consolidation_provider_attempts /
 -- saas_consolidation_recovery_receipts worker-only (RLS + grants), with
--- saas_consolidation_vector_outbox readable-but-not-writable by spm_api.
+-- saas_consolidation_vector_outbox readable-but-not-writable by culva_api.
 -- That isolation is an intended invariant (asserted by
 -- tests/test_consolidation_recovery_pg.py). But the exact-scope counter
 -- (PostgresMetadataStore.count_tenant_data, reached through the plan write
 -- quota at the single ingest choke point) and the exact-scope purge loop
--- were extended to those tables with direct SQL running as spm_api.
+-- were extended to those tables with direct SQL running as culva_api.
 --
 -- v3 fixes the access paths, not the privilege model, following the
 -- pattern history_deletion v3 already established for the all-history
--- counter/purge (spm_count_tenant_history / spm_purge_tenant_history):
+-- counter/purge (culva_count_tenant_history / culva_purge_tenant_history):
 -- exact-scope counting and consolidation-ledger deletion move into
 -- SECURITY DEFINER functions owned by the migration owner, with EXECUTE
--- revoked from public and granted only to spm_api. Table-level privileges
--- and RLS policies are unchanged: spm_api still cannot read, insert,
+-- revoked from public and granted only to culva_api. Table-level privileges
+-- and RLS policies are unchanged: culva_api still cannot read, insert,
 -- update, or delete the worker-only ledger directly.
 
-create or replace function spm_count_tenant_data(
+create or replace function culva_count_tenant_data(
   p_tenant_id text, p_namespace_id text,
   p_account_epoch bigint, p_namespace_generation bigint
 )
@@ -96,7 +96,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
         and state in ('queued', 'retry_pending', 'extracting'))
 $$;
 
-create or replace function spm_purge_consolidation_scope(
+create or replace function culva_purge_consolidation_scope(
   p_tenant_id text, p_namespace_id text,
   p_account_epoch bigint, p_namespace_generation bigint
 )
@@ -115,15 +115,15 @@ begin
 end;
 $$;
 
-revoke all on function spm_count_tenant_data(text,text,bigint,bigint),
-  spm_purge_consolidation_scope(text,text,bigint,bigint) from public;
-grant execute on function spm_count_tenant_data(text,text,bigint,bigint),
-  spm_purge_consolidation_scope(text,text,bigint,bigint) to spm_api;
+revoke all on function culva_count_tenant_data(text,text,bigint,bigint),
+  culva_purge_consolidation_scope(text,text,bigint,bigint) from public;
+grant execute on function culva_count_tenant_data(text,text,bigint,bigint),
+  culva_purge_consolidation_scope(text,text,bigint,bigint) to culva_api;
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('consolidation', 3, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();
 
 -- 2026-09-04 post-launch grant fix: the hotfix migrations created tables
@@ -135,15 +135,15 @@ on conflict (component) do update set
 DO $$
 BEGIN
   IF to_regclass('public.saas_consolidation_provider_attempts') IS NOT NULL THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.saas_consolidation_provider_attempts TO spm_api;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.saas_consolidation_provider_attempts TO culva_api;
   END IF;
   IF to_regclass('public.saas_consolidation_recovery_receipts') IS NOT NULL THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.saas_consolidation_recovery_receipts TO spm_api;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.saas_consolidation_recovery_receipts TO culva_api;
   END IF;
   IF to_regclass('public.saas_consolidation_scopes') IS NOT NULL THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.saas_consolidation_scopes TO spm_api;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.saas_consolidation_scopes TO culva_api;
   END IF;
   IF to_regclass('public.saas_consolidation_skip_receipts') IS NOT NULL THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.saas_consolidation_skip_receipts TO spm_api;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.saas_consolidation_skip_receipts TO culva_api;
   END IF;
 END $$;

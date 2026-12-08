@@ -8,10 +8,10 @@ create table if not exists saas_recall_usage(
   primary key (tenant_id, day)
 );
 
-grant select, insert, update on saas_recall_usage to spm_core_tenant;
+grant select, insert, update on saas_recall_usage to culva_core_tenant;
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('recall_usage', 1, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

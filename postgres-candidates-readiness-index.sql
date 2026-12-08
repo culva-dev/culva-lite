@@ -6,7 +6,7 @@
 -- Measured 2026-09-11 on production (6548 rows, idle):
 --   ready-candidates count      1410 ms
 --   ready_source_ids (128 ids)  2092 ms
--- The gateway caps each status call at SPM_GATEWAY_STATUS_TIMEOUT_SECONDS
+-- The gateway caps each status call at CULVA_GATEWAY_STATUS_TIMEOUT_SECONDS
 -- (default 3.0 s), so readiness checks failed deterministically and every
 -- compression request fell back to bypassed_recall_degraded.
 -- Idempotent so it is safe to re-run via the version gate in postgres-migrate.sh.
@@ -22,8 +22,8 @@ create index if not exists saas_candidates_readiness_idx
     (payload->>'source_id')
   );
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('candidates_readiness_index', 1, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

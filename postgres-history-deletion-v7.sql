@@ -7,7 +7,7 @@
 -- an edge-only scope has no records, jobs, or revision row to seed its wildcard
 -- tombstone before the purge deletes the edge.
 
-create or replace function spm_purge_core_tenant_history(
+create or replace function culva_purge_core_tenant_history(
   p_tenant_id text, p_max_account_epoch bigint,
   p_max_namespace_generation bigint
 )
@@ -84,11 +84,11 @@ begin
 end;
 $$;
 
-revoke all on function spm_purge_core_tenant_history(text,bigint,bigint) from public;
-grant execute on function spm_purge_core_tenant_history(text,bigint,bigint) to spm_api;
+revoke all on function culva_purge_core_tenant_history(text,bigint,bigint) from public;
+grant execute on function culva_purge_core_tenant_history(text,bigint,bigint) to culva_api;
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('history_deletion', 7, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

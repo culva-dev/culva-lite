@@ -1,18 +1,18 @@
 do $$
 begin
-  if not exists (select 1 from pg_roles where rolname = 'spm_core_tenant') then
-    execute 'create role spm_core_tenant nologin nosuperuser nobypassrls';
+  if not exists (select 1 from pg_roles where rolname = 'culva_core_tenant') then
+    execute 'create role culva_core_tenant nologin nosuperuser nobypassrls';
   end if;
-  if not exists (select 1 from pg_roles where rolname = 'spm_api') then
-    execute 'create role spm_api nologin nosuperuser nobypassrls';
+  if not exists (select 1 from pg_roles where rolname = 'culva_api') then
+    execute 'create role culva_api nologin nosuperuser nobypassrls';
   end if;
-  if not exists (select 1 from pg_roles where rolname = 'spm_recall_worker') then
-    execute 'create role spm_recall_worker nologin nosuperuser nobypassrls';
+  if not exists (select 1 from pg_roles where rolname = 'culva_recall_worker') then
+    execute 'create role culva_recall_worker nologin nosuperuser nobypassrls';
   end if;
-  execute 'alter role spm_core_tenant nologin nosuperuser nobypassrls';
-  if current_user <> 'spm_core_tenant'
-     and not pg_has_role(current_user, 'spm_core_tenant', 'MEMBER') then
-    execute format('grant spm_core_tenant to %I', current_user);
+  execute 'alter role culva_core_tenant nologin nosuperuser nobypassrls';
+  if current_user <> 'culva_core_tenant'
+     and not pg_has_role(current_user, 'culva_core_tenant', 'MEMBER') then
+    execute format('grant culva_core_tenant to %I', current_user);
   end if;
 end
 $$;
@@ -220,8 +220,8 @@ create index if not exists authority_events_scope_user_idx
 create index if not exists topic_edges_scope_idx
   on topic_edges(tenant_id, memory_namespace_id, account_epoch, namespace_generation);
 
-grant usage on schema public to spm_core_tenant;
-grant select, insert, update, delete on records, archived_records, authority_events, topic_edges to spm_core_tenant;
+grant usage on schema public to culva_core_tenant;
+grant select, insert, update, delete on records, archived_records, authority_events, topic_edges to culva_core_tenant;
 
 create table if not exists saas_sources (
   tenant_id text not null,
@@ -287,7 +287,7 @@ create table if not exists saas_derived_lineage (
   primary key (tenant_id, namespace_id, account_epoch, namespace_generation, source_id, derived_id)
 );
 
-grant select, insert, update, delete on saas_derived_lineage to spm_core_tenant;
+grant select, insert, update, delete on saas_derived_lineage to culva_core_tenant;
 
 -- A missing descriptor is reserved for an empty fenced scope. Existing
 -- candidates are therefore marked for explicit reindex, never guessed.
@@ -309,7 +309,7 @@ select distinct tenant_id, namespace_id, account_epoch, namespace_generation, ''
 from saas_candidates
 on conflict (tenant_id, namespace_id, account_epoch, namespace_generation) do nothing;
 
-grant select, insert, update, delete on tenant_embedding_state to spm_core_tenant;
+grant select, insert, update, delete on tenant_embedding_state to culva_core_tenant;
 
 create index if not exists saas_candidates_search_idx
   on saas_candidates using gin (
@@ -460,7 +460,7 @@ create table if not exists saas_observations (
   primary key (tenant_id, namespace_id, account_epoch, namespace_generation, observation_id)
 );
 
-grant select, insert, update, delete on saas_observations to spm_core_tenant;
+grant select, insert, update, delete on saas_observations to culva_core_tenant;
 
 -- One standing row per tenant scope: the freshness watermark (opaque cursor
 -- of the last consolidated candidate — saas_candidates.consolidated_seq in
@@ -484,7 +484,7 @@ create table if not exists saas_consolidation_scopes (
   primary key (tenant_id, namespace_id, account_epoch, namespace_generation)
 );
 
-grant select, insert, update, delete on saas_consolidation_scopes to spm_core_tenant;
+grant select, insert, update, delete on saas_consolidation_scopes to culva_core_tenant;
 
 create table if not exists saas_quota_windows (
   tenant_id text not null,
@@ -505,7 +505,7 @@ create table if not exists saas_memory_fences(
   primary key (tenant_id, namespace_id)
 );
 
-grant select on saas_memory_fences to spm_core_tenant;
+grant select on saas_memory_fences to culva_core_tenant;
 
 alter table placement_events enable row level security;
 alter table placement_current enable row level security;
@@ -665,14 +665,14 @@ create policy tenant_saas_extraction_jobs on saas_extraction_jobs
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   )
   with check (
     (tenant_id = current_setting('app.tenant_id', true)
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   );
 
 create policy tenant_saas_job_outbox on saas_job_outbox
@@ -681,14 +681,14 @@ create policy tenant_saas_job_outbox on saas_job_outbox
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   )
   with check (
     (tenant_id = current_setting('app.tenant_id', true)
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   );
 
 create policy tenant_saas_purge_records on saas_purge_records
@@ -716,7 +716,7 @@ create policy tenant_saas_quota_windows on saas_quota_windows
   with check (tenant_id = current_setting('app.tenant_id', true));
 
 create policy tenant_saas_vector_cleanup_tasks on saas_vector_cleanup_tasks
-  to spm_api
+  to culva_api
   using (tenant_id = current_setting('app.tenant_id', true)
     and namespace_id = current_setting('app.namespace_id', true)
     and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
@@ -727,7 +727,7 @@ create policy tenant_saas_vector_cleanup_tasks on saas_vector_cleanup_tasks
     and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint);
 
 create policy worker_saas_vector_cleanup_tasks on saas_vector_cleanup_tasks
-  to spm_recall_worker
+  to culva_recall_worker
   using (true)
   with check (true);
 
@@ -739,14 +739,14 @@ create policy tenant_saas_observations on saas_observations
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   )
   with check (
     (tenant_id = current_setting('app.tenant_id', true)
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   );
 
 create policy tenant_saas_consolidation_scopes on saas_consolidation_scopes
@@ -755,30 +755,30 @@ create policy tenant_saas_consolidation_scopes on saas_consolidation_scopes
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   )
   with check (
     (tenant_id = current_setting('app.tenant_id', true)
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   );
 
-create table if not exists spm_schema_versions(
+create table if not exists culva_schema_versions(
   component text primary key,
   version integer not null check (version > 0),
   applied_at timestamptz not null default now()
 );
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('core_memory', 2, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('recall_metadata', 10, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

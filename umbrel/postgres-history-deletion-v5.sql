@@ -9,14 +9,14 @@
 -- hole: the caller only had to wait for the next generation.
 --
 -- Why a SECURITY DEFINER function instead of a wider RLS policy: the policy has
--- to keep applying to spm_api, otherwise every application query on these two
+-- to keep applying to culva_api, otherwise every application query on these two
 -- tables starts returning other generations of purge receipts. Localising the
 -- cross-generation read to one reviewed predicate keeps the blast radius at
 -- "one boolean". The function returns no payload, so no actor, request id or
 -- counter crosses the boundary.
 --
--- Access-path rule (see spm_purge_core_tenant_history): EXECUTE only for
--- spm_api, revoked from public. The underlying table keeps its own grants.
+-- Access-path rule (see culva_purge_core_tenant_history): EXECUTE only for
+-- culva_api, revoked from public. The underlying table keeps its own grants.
 --
 -- Idempotent: create-or-replace plus a monotonic version row.
 
@@ -33,7 +33,7 @@ create index if not exists saas_source_purge_records_retirement_lookup_idx
     tenant_id, namespace_id, account_epoch, source_id
   );
 
-create or replace function spm_source_id_retired(
+create or replace function culva_source_id_retired(
   p_tenant_id text, p_namespace_id text,
   p_account_epoch bigint, p_source_id text
 )
@@ -54,11 +54,11 @@ language sql security definer set search_path = public, pg_temp as $$
   )
 $$;
 
-revoke all on function spm_source_id_retired(text,text,bigint,text) from public;
-grant execute on function spm_source_id_retired(text,text,bigint,text) to spm_api;
+revoke all on function culva_source_id_retired(text,text,bigint,text) from public;
+grant execute on function culva_source_id_retired(text,text,bigint,text) to culva_api;
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('history_deletion', 5, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

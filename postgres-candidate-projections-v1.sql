@@ -35,7 +35,7 @@ update saas_sources
  where source_user_partition is distinct from coalesce(payload->>'user_partition', '')
     or source_state is distinct from payload->>'state';
 
-create or replace function public.spm_project_source_readiness()
+create or replace function public.culva_project_source_readiness()
 returns trigger
 language plpgsql
 set search_path to 'pg_catalog'
@@ -57,7 +57,7 @@ end $function$;
 drop trigger if exists saas_sources_readiness_projection on saas_sources;
 create trigger saas_sources_readiness_projection
   after insert or update on saas_sources
-  for each row execute function public.spm_project_source_readiness();
+  for each row execute function public.culva_project_source_readiness();
 
 create table if not exists saas_candidate_read_projection (
   tenant_id text not null,
@@ -135,10 +135,10 @@ create policy tenant_saas_candidate_lexical_projection on saas_candidate_lexical
     and namespace_generation = (nullif(current_setting('app.namespace_generation', true), ''))::bigint
   );
 
-grant select, insert, update, delete on saas_candidate_read_projection to spm_api, spm_recall_worker;
-grant select, insert, update, delete on saas_candidate_lexical_projection to spm_api, spm_recall_worker;
+grant select, insert, update, delete on saas_candidate_read_projection to culva_api, culva_recall_worker;
+grant select, insert, update, delete on saas_candidate_lexical_projection to culva_api, culva_recall_worker;
 
-create or replace function public.spm_sync_candidate_read_projection()
+create or replace function public.culva_sync_candidate_read_projection()
 returns trigger
 language plpgsql
 set search_path to 'pg_catalog'
@@ -157,7 +157,7 @@ begin
   return null;
 end $function$;
 
-create or replace function public.spm_sync_candidate_lexical_projection()
+create or replace function public.culva_sync_candidate_lexical_projection()
 returns trigger
 language plpgsql
 set search_path to 'pg_catalog'
@@ -185,13 +185,13 @@ drop trigger if exists saas_candidates_readiness_projection on saas_candidates;
 create trigger saas_candidates_readiness_projection
   after insert or delete or update of payload, tenant_id, namespace_id, account_epoch, namespace_generation, candidate_id
   on saas_candidates
-  for each row execute function public.spm_sync_candidate_read_projection();
+  for each row execute function public.culva_sync_candidate_read_projection();
 
 drop trigger if exists saas_candidates_lexical_projection on saas_candidates;
 create trigger saas_candidates_lexical_projection
   after insert or delete or update of payload, tenant_id, namespace_id, account_epoch, namespace_generation, candidate_id
   on saas_candidates
-  for each row execute function public.spm_sync_candidate_lexical_projection();
+  for each row execute function public.culva_sync_candidate_lexical_projection();
 
 -- Backfill: the triggers only fire for rows written after this point.
 insert into saas_candidate_read_projection as p (
@@ -241,10 +241,10 @@ select b.tenant_id,
   join saas_candidate_read_projection p
     using (tenant_id, namespace_id, account_epoch, namespace_generation, candidate_id);
 
-grant select on saas_candidates_read to spm_api, spm_recall_worker;
+grant select on saas_candidates_read to culva_api, culva_recall_worker;
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('candidate_projections', 1, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

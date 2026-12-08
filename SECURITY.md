@@ -23,8 +23,8 @@ suspected vulnerability. Expect an acknowledgement within five working days.
 Each release is signed keyless by the publishing workflow. With cosign:
 
 ```bash
-cosign verify ghcr.io/veridicaltech/spm-personal@sha256:<digest> \
-  --certificate-identity-regexp 'https://github.com/VeridicalTech/spm-polaris/.github/workflows/images.yml@.*' \
+cosign verify ghcr.io/veridicaltech/culva-personal@sha256:<digest> \
+  --certificate-identity-regexp 'https://github.com/culva-dev/culva-polaris/.github/workflows/images.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 

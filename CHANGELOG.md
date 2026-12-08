@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- renamed the repository, local CLI, images, environment variables, database, and
+  service roles from SPM to Culva; existing data volumes still use the old
+  database and role names and must be rebuilt or renamed manually
 - acceptance also checks team deletion and the `read`/`remember` delegate
   scope aliases when the running core carries them
 

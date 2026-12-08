@@ -7,7 +7,7 @@ put the disk encryption you trust underneath.
 ## Backup
 
 ```bash
-bin/spm-local export /data/backup-$(date +%F)
+bin/culva-local export /data/backup-$(date +%F)
 ```
 
 `export` waits for in-flight extraction (`--wait`, default 120 s) and writes a
@@ -21,9 +21,9 @@ cd /data/backup-YYYY-MM-DD && sha256sum -c CHECKSUMS
 ## Restore into a fresh stack
 
 ```bash
-bin/spm-local init
-bin/spm-local up
-bin/spm-local import /data/backup-YYYY-MM-DD
+bin/culva-local init
+bin/culva-local up
+bin/culva-local import /data/backup-YYYY-MM-DD
 ```
 
 Import is idempotent for the same bundle; importing it twice counts the second
@@ -33,15 +33,15 @@ pass without duplicating.
 
 1. Export first (above).
 2. Read the release notes and the new digests.
-3. Pull the new images, then `bin/spm-local up`.
-4. Run `bin/spm-local doctor` and one known `recall`.
+3. Pull the new images, then `bin/culva-local up`.
+4. Run `bin/culva-local doctor` and one known `recall`.
 
-To pin a version, set `SPM_IMAGE` and `SPM_EMBED_IMAGE` to the released
+To pin a version, set `CULVA_IMAGE` and `CULVA_EMBED_IMAGE` to the released
 `tag@sha256` pair.
 
 ## Rollback
 
-Set `SPM_IMAGE` / `SPM_EMBED_IMAGE` back to the previous pair, `bin/spm-local
+Set `CULVA_IMAGE` / `CULVA_EMBED_IMAGE` back to the previous pair, `bin/culva-local
 down`, then `up`. Database migrations are forward-only; restoring a bundle into
 a fresh stack is the safe path if a migration changed the schema.
 

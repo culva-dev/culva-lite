@@ -3,19 +3,19 @@ services:
   app_proxy:
     image: getumbrel/app-proxy:1.0.0@sha256:49eb600c4667c4b948055e33171b42a509b7e0894a77e0ca40df8284c77b52fb
     environment:
-      APP_HOST: spm-api
+      APP_HOST: culva-api
       APP_PORT: 8000
 
   postgres:
     image: pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
     restart: unless-stopped
     environment:
-      POSTGRES_DB: spm_maverick
-      POSTGRES_USER: spm_app
+      POSTGRES_DB: culva
+      POSTGRES_USER: culva_app
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      SPM_API_DB_PASSWORD: ${SPM_API_DB_PASSWORD}
-      SPM_WORKER_DB_PASSWORD: ${SPM_WORKER_DB_PASSWORD}
-      SPM_CONTROL_DB_PASSWORD: ${SPM_CONTROL_DB_PASSWORD}
+      CULVA_API_DB_PASSWORD: ${CULVA_API_DB_PASSWORD}
+      CULVA_WORKER_DB_PASSWORD: ${CULVA_WORKER_DB_PASSWORD}
+      CULVA_CONTROL_DB_PASSWORD: ${CULVA_CONTROL_DB_PASSWORD}
       PGDATA: /data/pgdata
     volumes:
       - ${APP_DATA_DIR}/data:/data
@@ -23,7 +23,7 @@ services:
       - ./postgres-roles.sh:/docker-entrypoint-initdb.d/002-roles.sh:ro
       - ./postgres-pgvector.sql:/docker-entrypoint-initdb.d/003-pgvector.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U spm_app -d spm_maverick"]
+      test: ["CMD-SHELL", "pg_isready -U culva_app -d culva"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -32,12 +32,12 @@ services:
     image: pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
     restart: "no"
     environment:
-      POSTGRES_DB: spm_maverick
-      POSTGRES_USER: spm_app
+      POSTGRES_DB: culva
+      POSTGRES_USER: culva_app
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      SPM_API_DB_PASSWORD: ${SPM_API_DB_PASSWORD}
-      SPM_WORKER_DB_PASSWORD: ${SPM_WORKER_DB_PASSWORD}
-      SPM_CONTROL_DB_PASSWORD: ${SPM_CONTROL_DB_PASSWORD}
+      CULVA_API_DB_PASSWORD: ${CULVA_API_DB_PASSWORD}
+      CULVA_WORKER_DB_PASSWORD: ${CULVA_WORKER_DB_PASSWORD}
+      CULVA_CONTROL_DB_PASSWORD: ${CULVA_CONTROL_DB_PASSWORD}
     command: ["bash", "/migrations/migrate.sh"]
     volumes:
       - ./postgres-init.sql:/migrations/001-saas.sql:ro
@@ -67,93 +67,93 @@ services:
       postgres:
         condition: service_healthy
 
-  spm_init:
-    image: ghcr.io/veridicaltech/spm-personal:0.1.7-personal@sha256:4684cc72736ace3a31f9f8206948c66fd6213b282fa6545f567ec6b8c87a7692
+  culva_init:
+    image: ghcr.io/veridicaltech/culva-personal:0.1.7-personal@sha256:4684cc72736ace3a31f9f8206948c66fd6213b282fa6545f567ec6b8c87a7692
     restart: "no"
     entrypoint: []
     command: ["python", "-m", "integrations.personal.cli", "init"]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      SPM_API_DB_PASSWORD: ${SPM_API_DB_PASSWORD}
-      SPM_WORKER_DB_PASSWORD: ${SPM_WORKER_DB_PASSWORD}
-      SPM_CONTROL_DB_PASSWORD: ${SPM_CONTROL_DB_PASSWORD}
-      SPM_SAAS_JWS_KID: ${SPM_SAAS_JWS_KID}
-      SPM_SAAS_JWS_SECRET: ${SPM_SAAS_JWS_SECRET}
-      SPM_EVIDENCE_JWS_SECRET: ${SPM_EVIDENCE_JWS_SECRET}
-      SPM_CONTROL_SYNC_SECRET: ${SPM_CONTROL_SYNC_SECRET}
-      SPM_GATEWAY_DATA_PLANE_SECRET: ${SPM_GATEWAY_DATA_PLANE_SECRET}
-      SPM_LOCAL_BASE_URL: http://127.0.0.1:8000
-      SPM_LOCAL_STATE: /data/local.json
-      SPM_COMPOSE_FILE: /data/compose.yml
+      CULVA_API_DB_PASSWORD: ${CULVA_API_DB_PASSWORD}
+      CULVA_WORKER_DB_PASSWORD: ${CULVA_WORKER_DB_PASSWORD}
+      CULVA_CONTROL_DB_PASSWORD: ${CULVA_CONTROL_DB_PASSWORD}
+      CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID}
+      CULVA_SAAS_JWS_SECRET: ${CULVA_SAAS_JWS_SECRET}
+      CULVA_EVIDENCE_JWS_SECRET: ${CULVA_EVIDENCE_JWS_SECRET}
+      CULVA_CONTROL_SYNC_SECRET: ${CULVA_CONTROL_SYNC_SECRET}
+      CULVA_GATEWAY_DATA_PLANE_SECRET: ${CULVA_GATEWAY_DATA_PLANE_SECRET}
+      CULVA_LOCAL_BASE_URL: http://127.0.0.1:8000
+      CULVA_LOCAL_STATE: /data/local.json
+      CULVA_COMPOSE_FILE: /data/compose.yml
     volumes:
-      - ${APP_DATA_DIR}/data/spm:/data
+      - ${APP_DATA_DIR}/data/culva:/data
       - ./docker-compose.yml:/data/compose.yml:ro
     depends_on:
       postgres_migrate:
         condition: service_completed_successfully
 
-  spm-api:
-    image: ghcr.io/veridicaltech/spm-personal:0.1.7-personal@sha256:4684cc72736ace3a31f9f8206948c66fd6213b282fa6545f567ec6b8c87a7692
+  culva-api:
+    image: ghcr.io/veridicaltech/culva-personal:0.1.7-personal@sha256:4684cc72736ace3a31f9f8206948c66fd6213b282fa6545f567ec6b8c87a7692
     restart: unless-stopped
     environment:
-      SPM_MODE: saas
-      SPM_DEPLOYMENT_PROFILE: local
-      SPM_PLAN_AUTHORITY: local
-      SPM_MEMORY_MODEL_MODE: local
-      SPM_MEMORY_SELECTOR_MODE: local
-      SPM_PROVIDER_CATALOG_LIVE: "false"
-      SPM_RECALL_MULTISIGNAL_SEMANTIC_ADMISSION_ENABLED: "true"
-      SPM_RECALL_VECTOR_WITNESS_MIN_SCORE: "0.42"
-      SPM_SAAS_TOKEN_ISSUER: spm-local
-      SPM_SAAS_TOKEN_AUDIENCE: spm-local
-      SPM_SAAS_JWS_KID: ${SPM_SAAS_JWS_KID}
-      SPM_SAAS_JWS_SECRET: ${SPM_SAAS_JWS_SECRET}
-      SPM_EVIDENCE_JWS_KID: evidence-local
-      SPM_EVIDENCE_JWS_SECRET: ${SPM_EVIDENCE_JWS_SECRET}
-      SPM_CONTROL_SYNC_SECRET: ${SPM_CONTROL_SYNC_SECRET}
-      SPM_GATEWAY_DATA_PLANE_SECRET: ${SPM_GATEWAY_DATA_PLANE_SECRET}
-      SPM_METADATA_DSN: postgresql://spm_api:${SPM_API_DB_PASSWORD}@postgres:5432/spm_maverick
-      SPM_CORE_LISTEN_DSN: postgresql://spm_api:${SPM_API_DB_PASSWORD}@postgres:5432/spm_maverick
-      SPM_CONTROL_DSN: postgresql://spm_control:${SPM_CONTROL_DB_PASSWORD}@postgres:5432/spm_maverick
-      SPM_VECTOR_BACKEND: pgvector
-      SPM_EMBEDDING_MODE: self_hosted
-      SPM_EMBEDDING_BASE_URL: http://embedding:8003/v1
-      SPM_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
-      SPM_EMBEDDING_DIMENSIONS: "512"
-      SPM_EMBEDDING_NORMALIZATION: l2
-      SPM_LOCAL_STATE: /data/local.json
+      CULVA_MODE: saas
+      CULVA_DEPLOYMENT_PROFILE: local
+      CULVA_PLAN_AUTHORITY: local
+      CULVA_MEMORY_MODEL_MODE: local
+      CULVA_MEMORY_SELECTOR_MODE: local
+      CULVA_PROVIDER_CATALOG_LIVE: "false"
+      CULVA_RECALL_MULTISIGNAL_SEMANTIC_ADMISSION_ENABLED: "true"
+      CULVA_RECALL_VECTOR_WITNESS_MIN_SCORE: "0.42"
+      CULVA_SAAS_TOKEN_ISSUER: culva-local
+      CULVA_SAAS_TOKEN_AUDIENCE: culva-local
+      CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID}
+      CULVA_SAAS_JWS_SECRET: ${CULVA_SAAS_JWS_SECRET}
+      CULVA_EVIDENCE_JWS_KID: evidence-local
+      CULVA_EVIDENCE_JWS_SECRET: ${CULVA_EVIDENCE_JWS_SECRET}
+      CULVA_CONTROL_SYNC_SECRET: ${CULVA_CONTROL_SYNC_SECRET}
+      CULVA_GATEWAY_DATA_PLANE_SECRET: ${CULVA_GATEWAY_DATA_PLANE_SECRET}
+      CULVA_METADATA_DSN: postgresql://culva_api:${CULVA_API_DB_PASSWORD}@postgres:5432/culva
+      CULVA_CORE_LISTEN_DSN: postgresql://culva_api:${CULVA_API_DB_PASSWORD}@postgres:5432/culva
+      CULVA_CONTROL_DSN: postgresql://culva_control:${CULVA_CONTROL_DB_PASSWORD}@postgres:5432/culva
+      CULVA_VECTOR_BACKEND: pgvector
+      CULVA_EMBEDDING_MODE: self_hosted
+      CULVA_EMBEDDING_BASE_URL: http://embedding:8003/v1
+      CULVA_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
+      CULVA_EMBEDDING_DIMENSIONS: "512"
+      CULVA_EMBEDDING_NORMALIZATION: l2
+      CULVA_LOCAL_STATE: /data/local.json
     volumes:
-      - ${APP_DATA_DIR}/data/spm:/data
+      - ${APP_DATA_DIR}/data/culva:/data
     depends_on:
-      spm_init:
+      culva_init:
         condition: service_completed_successfully
       embedding:
         condition: service_healthy
 
   extraction_worker:
-    image: ghcr.io/veridicaltech/spm-personal:0.1.7-personal@sha256:4684cc72736ace3a31f9f8206948c66fd6213b282fa6545f567ec6b8c87a7692
+    image: ghcr.io/veridicaltech/culva-personal:0.1.7-personal@sha256:4684cc72736ace3a31f9f8206948c66fd6213b282fa6545f567ec6b8c87a7692
     restart: unless-stopped
     command: ["python", "-m", "integrations.recall.worker"]
     environment:
-      SPM_MODE: saas
-      SPM_DEPLOYMENT_PROFILE: local
-      SPM_PLAN_AUTHORITY: local
-      SPM_MEMORY_MODEL_MODE: local
-      SPM_SAAS_TOKEN_ISSUER: spm-local
-      SPM_SAAS_TOKEN_AUDIENCE: spm-local
-      SPM_EVIDENCE_JWS_KID: evidence-local
-      SPM_SAAS_JWS_KID: ${SPM_SAAS_JWS_KID}
-      SPM_SAAS_JWS_SECRET: ${SPM_SAAS_JWS_SECRET}
-      SPM_EVIDENCE_JWS_SECRET: ${SPM_EVIDENCE_JWS_SECRET}
-      SPM_METADATA_DSN: postgresql://spm_recall_worker:${SPM_WORKER_DB_PASSWORD}@postgres:5432/spm_maverick
-      SPM_CORE_LISTEN_DSN: postgresql://spm_recall_worker:${SPM_WORKER_DB_PASSWORD}@postgres:5432/spm_maverick
-      SPM_VECTOR_BACKEND: pgvector
-      SPM_EMBEDDING_MODE: self_hosted
-      SPM_EMBEDDING_BASE_URL: http://embedding:8003/v1
-      SPM_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
-      SPM_EMBEDDING_DIMENSIONS: "512"
-      SPM_EMBEDDING_NORMALIZATION: l2
-      SPM_WORKER_HEARTBEAT_FILE: /tmp/spm-worker-heartbeat.json
+      CULVA_MODE: saas
+      CULVA_DEPLOYMENT_PROFILE: local
+      CULVA_PLAN_AUTHORITY: local
+      CULVA_MEMORY_MODEL_MODE: local
+      CULVA_SAAS_TOKEN_ISSUER: culva-local
+      CULVA_SAAS_TOKEN_AUDIENCE: culva-local
+      CULVA_EVIDENCE_JWS_KID: evidence-local
+      CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID}
+      CULVA_SAAS_JWS_SECRET: ${CULVA_SAAS_JWS_SECRET}
+      CULVA_EVIDENCE_JWS_SECRET: ${CULVA_EVIDENCE_JWS_SECRET}
+      CULVA_METADATA_DSN: postgresql://culva_recall_worker:${CULVA_WORKER_DB_PASSWORD}@postgres:5432/culva
+      CULVA_CORE_LISTEN_DSN: postgresql://culva_recall_worker:${CULVA_WORKER_DB_PASSWORD}@postgres:5432/culva
+      CULVA_VECTOR_BACKEND: pgvector
+      CULVA_EMBEDDING_MODE: self_hosted
+      CULVA_EMBEDDING_BASE_URL: http://embedding:8003/v1
+      CULVA_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
+      CULVA_EMBEDDING_DIMENSIONS: "512"
+      CULVA_EMBEDDING_NORMALIZATION: l2
+      CULVA_WORKER_HEARTBEAT_FILE: /tmp/culva-worker-heartbeat.json
     depends_on:
       postgres_migrate:
         condition: service_completed_successfully
@@ -161,15 +161,15 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ghcr.io/veridicaltech/spm-personal-embed:0.1.7-personal@sha256:d6238e08e1b8e0c71a9fa1913a1a8f9226b15ee9e84b0410b8e45f95abf8a9f9
+    image: ghcr.io/veridicaltech/culva-personal-embed:0.1.7-personal@sha256:d6238e08e1b8e0c71a9fa1913a1a8f9226b15ee9e84b0410b8e45f95abf8a9f9
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
     environment:
-      SPM_LOCAL_EMBEDDING_BACKEND: onnx
-      SPM_LOCAL_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
-      SPM_LOCAL_EMBEDDING_DIMENSIONS: "512"
-      SPM_LOCAL_EMBEDDING_CACHE: /opt/spm/models
+      CULVA_LOCAL_EMBEDDING_BACKEND: onnx
+      CULVA_LOCAL_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
+      CULVA_LOCAL_EMBEDDING_DIMENSIONS: "512"
+      CULVA_LOCAL_EMBEDDING_CACHE: /opt/culva/models
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8003/health', timeout=5).read()\""]
       interval: 10s

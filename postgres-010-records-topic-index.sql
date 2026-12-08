@@ -7,8 +7,8 @@
 create index if not exists records_topic_idx
   on records(tenant_id, memory_namespace_id, account_epoch, namespace_generation, user_id, (payload->>'topic_id'));
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('core_topic_index', 1, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

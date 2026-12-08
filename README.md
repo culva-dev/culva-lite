@@ -1,4 +1,4 @@
-# SPM Lite
+# Culva Lite
 
 Self-hosted, offline memory for agents. Answers must be backed by a stored
 source; unsupported questions are refused with a reason (`no_candidate`,
@@ -22,7 +22,7 @@ The shipped API includes the owner-control and hand-off surfaces, all local:
 - lifecycle webhooks and recall usage in `/v2/usage`.
 
 Distillation uses a local rule extractor unless `OPENAI_BASE_URL` points at a
-model. The `spm-local` CLI stays the supported path for remember/recall/forget.
+model. The `culva-local` CLI stays the supported path for remember/recall/forget.
 
 ## 60-second verification
 
@@ -30,12 +30,12 @@ Fresh data directory on an ordinary machine, output trimmed to the decisive
 lines (the real run keeps every waiting line):
 
 ```console
-$ bin/spm-local doctor
+$ bin/culva-local doctor
 state: /data/local.json (present)
 api /readyz: 200 {"status":"ok","mode":"saas","embedding_mode":"self_hosted","dependencies":{"metadata_db":"ready","vector":"ready"}}
 embedding /health: 200 {"status":"ok","backend":"_onnxbackend","model":"BAAI/bge-small-zh-v1.5","dimensions":512}
 
-$ bin/spm-local demo
+$ bin/culva-local demo
 {"source_id": "mcp_a0a7cb808e27a549735785e7421e870be3684f4996737911", "status": "accepted"}
 --- supported question ---
 "gate_reason": "passed"
@@ -59,20 +59,20 @@ partition is refused as `no_candidate`. Neither is answered with a guess.
 Requirements: Docker with Compose v2, 8 GB RAM, 20 GB free disk.
 
 ```bash
-git clone https://github.com/VeridicalTech/spm-lite && cd spm-lite
-bin/spm-local init      # generates secrets, migrates, writes ./data/local.json
-bin/spm-local up
-bin/spm-local remember "Retry cap is 3; upstream 502s spike under load."
-bin/spm-local recall "What is the retry cap?"
-bin/spm-local demo        # passed, refusal, and empty-partition side by side
-bin/spm-local destroy     # stop everything and delete ./data (export first)
+git clone https://github.com/culva-dev/culva-lite && cd culva-lite
+bin/culva-local init      # generates secrets, migrates, writes ./data/local.json
+bin/culva-local up
+bin/culva-local remember "Retry cap is 3; upstream 502s spike under load."
+bin/culva-local recall "What is the retry cap?"
+bin/culva-local demo        # passed, refusal, and empty-partition side by side
+bin/culva-local destroy     # stop everything and delete ./data (export first)
 ```
 
 The loopback UI at <http://127.0.0.1:8790/local> does the same by hand.
 Register the stdio server with an MCP client (no URL or key needed):
 
 ```bash
-claude mcp add spm -- "$PWD/bin/spm-local" mcp
+claude mcp add culva -- "$PWD/bin/culva-local" mcp
 ```
 
 Full steps, the state file and the CLI: [INSTALL.md](INSTALL.md). Backup,
@@ -83,7 +83,7 @@ History: [CHANGELOG.md](CHANGELOG.md).
 ## Status
 
 Preview. Source purge, partition wipe, export/import, the loopback UI and full
-teardown (`bin/spm-local destroy`) work. Images build for amd64 and arm64; a
+teardown (`bin/culva-local destroy`) work. Images build for amd64 and arm64; a
 Raspberry Pi has not been run yet. Signed licences are still open. Recall is
 lexical-first: a paraphrase without a shared term can be refused.
 
@@ -91,5 +91,5 @@ lexical-first: a paraphrase without a shared term can be refused.
 
 [Community Edition](LICENSE-COMMUNITY.md); the everyday questions (team use,
 consulting, redistribution, forks) are answered in plain language in the
-[licence FAQ](LICENSE-FAQ.md). The `@spmos/spm-mcp` client is MIT in its own
+[licence FAQ](LICENSE-FAQ.md). The `@culva/culva-mcp` client is MIT in its own
 repository.

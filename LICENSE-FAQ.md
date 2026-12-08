@@ -26,7 +26,7 @@ endorse it.
 
 **Do I get the source?** No. The runtime images are compiled and sourceless.
 The compose files, SQL, shell and wrapper scripts are readable; the
-`@spmos/spm-mcp` client is MIT in its own repository.
+`@culva/culva-mcp` client is MIT in its own repository.
 
 **What can I audit?** Digests, SBOM, build provenance, cosign signature, the
 SQL schema, the compose files, the wrapper scripts and the observable network

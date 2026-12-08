@@ -1,8 +1,8 @@
-# SPM Community Edition License
+# Culva Community Edition License
 
 Copyright (c) 2026 Veridical Tech, Inc.
 
-This license covers the SPM **Community Edition** distribution: the published
+This license covers the Culva **Community Edition** distribution: the published
 container images, the compose files, the store packages, and the SQL, shell and
 wrapper files that ship with them. The hosted service is governed by the Terms
 of Service.
@@ -21,14 +21,14 @@ of Service.
 - redistribute a modified image or modified compose/package files as the
   Community Edition without saying so;
 - remove copyright, license or attribution notices;
-- use the Veridical Tech or SPM names and logos in a way that implies
+- use the Veridical Tech or Culva names and logos in a way that implies
   endorsement.
 
 ## Source
 
 The runtime images ship compiled/sourceless code. Access to the source
 repository is not granted by this license; the separately licensed
-`@spmos/spm-mcp` client is published under MIT in its own repository.
+`@culva/culva-mcp` client is published under MIT in its own repository.
 
 ## Data
 

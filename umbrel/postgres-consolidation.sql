@@ -16,7 +16,7 @@ alter table saas_candidates
 create index if not exists saas_candidates_consolidated_seq_idx
   on saas_candidates (tenant_id, namespace_id, account_epoch, namespace_generation, consolidated_seq);
 
-grant usage, select on sequence saas_candidates_consolidated_seq to spm_core_tenant;
+grant usage, select on sequence saas_candidates_consolidated_seq to culva_core_tenant;
 
 create table if not exists saas_observations (
   tenant_id text not null,
@@ -37,7 +37,7 @@ create table if not exists saas_observations (
   primary key (tenant_id, namespace_id, account_epoch, namespace_generation, observation_id)
 );
 
-grant select, insert, update, delete on saas_observations to spm_core_tenant;
+grant select, insert, update, delete on saas_observations to culva_core_tenant;
 
 create table if not exists saas_consolidation_scopes (
   tenant_id text not null,
@@ -58,7 +58,7 @@ create table if not exists saas_consolidation_scopes (
   primary key (tenant_id, namespace_id, account_epoch, namespace_generation)
 );
 
-grant select, insert, update, delete on saas_consolidation_scopes to spm_core_tenant;
+grant select, insert, update, delete on saas_consolidation_scopes to culva_core_tenant;
 
 create table if not exists saas_consolidation_provider_attempts (
   attempt_id text primary key,
@@ -152,11 +152,11 @@ create unique index if not exists saas_consolidation_vector_outbox_scope_pending
     tenant_id, namespace_id, account_epoch, namespace_generation
   ) where state='pending';
 
-grant select, insert on saas_consolidation_provider_attempts to spm_recall_worker;
-grant select, insert on saas_consolidation_recovery_receipts to spm_recall_worker;
+grant select, insert on saas_consolidation_provider_attempts to culva_recall_worker;
+grant select, insert on saas_consolidation_recovery_receipts to culva_recall_worker;
 grant select, insert, update, delete on saas_consolidation_vector_outbox
-  to spm_recall_worker;
-grant select on saas_consolidation_vector_outbox to spm_api;
+  to culva_recall_worker;
+grant select on saas_consolidation_vector_outbox to culva_api;
 
 alter table saas_observations enable row level security;
 alter table saas_observations force row level security;
@@ -176,14 +176,14 @@ create policy tenant_saas_observations on saas_observations
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   )
   with check (
     (tenant_id = current_setting('app.tenant_id', true)
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   );
 
 drop policy if exists tenant_saas_consolidation_scopes on saas_consolidation_scopes;
@@ -193,29 +193,29 @@ create policy tenant_saas_consolidation_scopes on saas_consolidation_scopes
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   )
   with check (
     (tenant_id = current_setting('app.tenant_id', true)
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   );
 
 drop policy if exists worker_saas_consolidation_provider_attempts
   on saas_consolidation_provider_attempts;
 create policy worker_saas_consolidation_provider_attempts
   on saas_consolidation_provider_attempts
-  using (current_user = 'spm_recall_worker')
-  with check (current_user = 'spm_recall_worker');
+  using (current_user = 'culva_recall_worker')
+  with check (current_user = 'culva_recall_worker');
 
 drop policy if exists worker_saas_consolidation_recovery_receipts
   on saas_consolidation_recovery_receipts;
 create policy worker_saas_consolidation_recovery_receipts
   on saas_consolidation_recovery_receipts
-  using (current_user = 'spm_recall_worker')
-  with check (current_user = 'spm_recall_worker');
+  using (current_user = 'culva_recall_worker')
+  with check (current_user = 'culva_recall_worker');
 
 drop policy if exists worker_saas_consolidation_vector_outbox
   on saas_consolidation_vector_outbox;
@@ -226,12 +226,12 @@ create policy worker_saas_consolidation_vector_outbox
       and namespace_id = current_setting('app.namespace_id', true)
       and account_epoch = nullif(current_setting('app.account_epoch', true), '')::bigint
       and namespace_generation = nullif(current_setting('app.namespace_generation', true), '')::bigint)
-    or current_user = 'spm_recall_worker'
+    or current_user = 'culva_recall_worker'
   )
-  with check (current_user = 'spm_recall_worker');
+  with check (current_user = 'culva_recall_worker');
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('consolidation', 2, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

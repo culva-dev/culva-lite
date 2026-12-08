@@ -14,37 +14,37 @@ runs the CLI inside the published image, so there is no Python to install.
 ## Run
 
 ```bash
-bin/spm-local init             # secrets + migrations + state under ./data
-bin/spm-local up               # compose, ports on 127.0.0.1 only
-bin/spm-local doctor
-bin/spm-local demo                # the three verdicts, fixed corpus
-bin/spm-local remember "Retry cap is 3; upstream 502s spike under load."
-bin/spm-local recall "What is the retry cap and why?"
-bin/spm-local forget <source_id>   # synchronous purge, frees the row
-bin/spm-local wipe                 # purge the whole partition (bumps the fence)
-bin/spm-local export /data/bundle  # checksummed JSONL bundle under ./data
-bin/spm-local import /data/bundle --partition repo-other
-bin/spm-local reindex            # after changing the embedding model
-bin/spm-local destroy            # stop, delete containers and ./data
+bin/culva-local init             # secrets + migrations + state under ./data
+bin/culva-local up               # compose, ports on 127.0.0.1 only
+bin/culva-local doctor
+bin/culva-local demo                # the three verdicts, fixed corpus
+bin/culva-local remember "Retry cap is 3; upstream 502s spike under load."
+bin/culva-local recall "What is the retry cap and why?"
+bin/culva-local forget <source_id>   # synchronous purge, frees the row
+bin/culva-local wipe                 # purge the whole partition (bumps the fence)
+bin/culva-local export /data/bundle  # checksummed JSONL bundle under ./data
+bin/culva-local import /data/bundle --partition repo-other
+bin/culva-local reindex            # after changing the embedding model
+bin/culva-local destroy            # stop, delete containers and ./data
 ```
 
 `recall` exits 0 only on `gate_reason=passed`; every other reason is an
 abstention. Embeddings come from a local ONNX model (bge-small-zh-v1.5, 512
-dimensions, MIT) baked into the image; set `SPM_LOCAL_EMBEDDING_BACKEND=hash`
+dimensions, MIT) baked into the image; set `CULVA_LOCAL_EMBEDDING_BACKEND=hash`
 only to trade quality for image size.
 
-Claude Code and other local MCP hosts can run `bin/spm-local mcp` as a stdio
+Claude Code and other local MCP hosts can run `bin/culva-local mcp` as a stdio
 server, which needs no URL or key. Hosts that only speak HTTP can use the
-`@spmos/spm-mcp` shim against the local endpoint:
+`@culva/culva-mcp` shim against the local endpoint:
 
 ```bash
-bin/spm-local endpoint     # prints SPM_BASE_URL and SPM_API_KEY
-SPM_BASE_URL=http://127.0.0.1:8790 SPM_API_KEY=<token> npx -y @spmos/spm-mcp
+bin/culva-local endpoint     # prints CULVA_BASE_URL and CULVA_API_KEY
+CULVA_BASE_URL=http://127.0.0.1:8790 CULVA_API_KEY=<token> npx -y @culva/culva-mcp
 ```
 
-`bin/spm-local endpoint` prints the local bearer; it is the same secret the
+`bin/culva-local endpoint` prints the local bearer; it is the same secret the
 stack uses internally, so treat it like a password.
-The adapter reads the state file in `./data` (override with `SPM_LOCAL_STATE`).
+The adapter reads the state file in `./data` (override with `CULVA_LOCAL_STATE`).
 
 A loopback-only page at <http://127.0.0.1:8790/local> does remember/recall/
 forget and lists sources. It has no login: the port is bound to 127.0.0.1, so
@@ -52,9 +52,9 @@ do not publish it without a proxy that adds auth.
 
 ## How it differs from the hosted stack
 
-- `SPM_DEPLOYMENT_PROFILE=local` + `SPM_PLAN_AUTHORITY=local`: plan and tenant
+- `CULVA_DEPLOYMENT_PROFILE=local` + `CULVA_PLAN_AUTHORITY=local`: plan and tenant
   versions are answered by the data plane (`integrations/saas_api/deps.py`),
-  so no `SPM_BILLING_CONTROL_DSN`, no Supabase, no Stripe.
+  so no `CULVA_BILLING_CONTROL_DSN`, no Supabase, no Stripe.
 - One tenant (`personal`), one owner. Seat counting does not exist yet.
 - The local plan is `local_community` with no stored or monthly cap; the rate
   window is 120 requests/minute.
@@ -80,10 +80,10 @@ installed on a store yet.
   stack and the data directory; export first if the data should survive.
 - Vectors live in Postgres (pgvector); the span index is still a no-op.
 - Quality is below hosted: paraphrase without a shared term still refuses.
-  `SPM_RECALL_VECTOR_WITNESS_MIN_SCORE` defaults to 0.42 here (0.55 hosted was
+  `CULVA_RECALL_VECTOR_WITNESS_MIN_SCORE` defaults to 0.42 here (0.55 hosted was
   voyage-calibrated); the multisignal path only admits when lexical partial
   support exists.
-- The `models.dev` catalog is the snapshot bundled in the image; `SPM_PROVIDER_CATALOG_LIVE=false` keeps the live refresh off the network. Set it to `true` to opt in.
+- The `models.dev` catalog is the snapshot bundled in the image; `CULVA_PROVIDER_CATALOG_LIVE=false` keeps the live refresh off the network. Set it to `true` to opt in.
 
 Baseline on the source repository's `chinese_recall_set.jsonl` (20 positives
 with a shared term, 20 negatives): positive pass 0.95, negative refusal 1.00,

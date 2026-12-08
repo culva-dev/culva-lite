@@ -2,12 +2,12 @@
 --
 -- Incident: MCP delete 500 on sources with derived lineage —
 -- _invalidate_derived_for_source trimmed saas_consolidation_vector_outbox
--- with a direct UPDATE as spm_api, but the table is worker-only writable
+-- with a direct UPDATE as culva_api, but the table is worker-only writable
 -- (api has SELECT only). Same class as the v3 incident; the v3/v4 function
 -- coverage missed this per-source path. This closes it with the established
 -- SECURITY DEFINER pattern. No table/privilege model changes.
 
-create or replace function spm_trim_consolidation_outbox_derived(
+create or replace function culva_trim_consolidation_outbox_derived(
   p_tenant_id text, p_namespace_id text,
   p_account_epoch bigint, p_namespace_generation bigint,
   p_derived_ids jsonb
@@ -30,11 +30,11 @@ language sql security definer set search_path = public, pg_temp as $$
      )
 $$;
 
-revoke all on function spm_trim_consolidation_outbox_derived(text,text,bigint,bigint,jsonb) from public;
-grant execute on function spm_trim_consolidation_outbox_derived(text,text,bigint,bigint,jsonb) to spm_api;
+revoke all on function culva_trim_consolidation_outbox_derived(text,text,bigint,bigint,jsonb) from public;
+grant execute on function culva_trim_consolidation_outbox_derived(text,text,bigint,bigint,jsonb) to culva_api;
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('consolidation', 5, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

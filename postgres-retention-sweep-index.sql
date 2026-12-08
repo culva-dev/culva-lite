@@ -28,8 +28,8 @@ create index if not exists idx_saas_candidates_retention_sweep
   )
   where candidate_tombstone_state = 'active';
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('retention_sweep_index', 1, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

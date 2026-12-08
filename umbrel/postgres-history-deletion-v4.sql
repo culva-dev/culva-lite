@@ -1,15 +1,15 @@
 -- history_deletion schema v4 (2026-09-02): cover the consolidation skip
 -- ledger (consolidation v4) in the all-history count/purge functions.
--- Same access-path rule as consolidation v3: these run as spm_api through
+-- Same access-path rule as consolidation v3: these run as culva_api through
 -- SECURITY DEFINER functions; the underlying table stays worker-only.
 --
 -- Both functions change their returns-table signature (column appended), so
 -- they must be dropped and recreated; ACLs are re-asserted below.
 
-drop function if exists spm_count_tenant_history(text,bigint,bigint);
-drop function if exists spm_purge_tenant_history(text,bigint,bigint,bigint);
+drop function if exists culva_count_tenant_history(text,bigint,bigint);
+drop function if exists culva_purge_tenant_history(text,bigint,bigint,bigint);
 
-create or replace function spm_count_tenant_history(
+create or replace function culva_count_tenant_history(
   p_tenant_id text, p_max_account_epoch bigint,
   p_max_namespace_generation bigint
 )
@@ -82,7 +82,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
         and namespace_generation <= p_max_namespace_generation)
 $$;
 
-create or replace function spm_purge_tenant_history(
+create or replace function culva_purge_tenant_history(
   p_tenant_id text, p_max_account_epoch bigint,
   p_max_namespace_generation bigint, p_overview_clear_epoch bigint
 )
@@ -191,13 +191,13 @@ begin
 end;
 $$;
 
-revoke all on function spm_count_tenant_history(text,bigint,bigint),
-  spm_purge_tenant_history(text,bigint,bigint,bigint) from public;
-grant execute on function spm_count_tenant_history(text,bigint,bigint),
-  spm_purge_tenant_history(text,bigint,bigint,bigint) to spm_api;
+revoke all on function culva_count_tenant_history(text,bigint,bigint),
+  culva_purge_tenant_history(text,bigint,bigint,bigint) from public;
+grant execute on function culva_count_tenant_history(text,bigint,bigint),
+  culva_purge_tenant_history(text,bigint,bigint,bigint) to culva_api;
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('history_deletion', 4, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

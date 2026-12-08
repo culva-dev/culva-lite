@@ -2,10 +2,10 @@
 
 -- v3 adds consolidation/publication state; the return types change, so the old
 -- functions must be dropped before re-creation.
-drop function if exists spm_count_tenant_history(text,bigint,bigint);
-drop function if exists spm_purge_tenant_history(text,bigint,bigint,bigint);
+drop function if exists culva_count_tenant_history(text,bigint,bigint);
+drop function if exists culva_purge_tenant_history(text,bigint,bigint,bigint);
 
-create or replace function spm_count_tenant_history(
+create or replace function culva_count_tenant_history(
   p_tenant_id text, p_max_account_epoch bigint,
   p_max_namespace_generation bigint
 )
@@ -75,7 +75,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
 $$;
 
 
-create or replace function spm_purge_tenant_history(
+create or replace function culva_purge_tenant_history(
   p_tenant_id text, p_max_account_epoch bigint,
   p_max_namespace_generation bigint, p_overview_clear_epoch bigint
 )
@@ -181,7 +181,7 @@ end;
 $$;
 
 
-create or replace function spm_count_core_tenant_history(
+create or replace function culva_count_core_tenant_history(
   p_tenant_id text, p_max_account_epoch bigint,
   p_max_namespace_generation bigint
 )
@@ -206,7 +206,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
 $$;
 
 
-create or replace function spm_purge_core_tenant_history(
+create or replace function culva_purge_core_tenant_history(
   p_tenant_id text, p_max_account_epoch bigint,
   p_max_namespace_generation bigint
 )
@@ -242,17 +242,17 @@ end;
 $$;
 
 
-revoke all on function spm_count_tenant_history(text,bigint,bigint),
-  spm_purge_tenant_history(text,bigint,bigint,bigint),
-  spm_count_core_tenant_history(text,bigint,bigint),
-  spm_purge_core_tenant_history(text,bigint,bigint) from public;
-grant execute on function spm_count_tenant_history(text,bigint,bigint),
-  spm_purge_tenant_history(text,bigint,bigint,bigint),
-  spm_count_core_tenant_history(text,bigint,bigint),
-  spm_purge_core_tenant_history(text,bigint,bigint) to spm_api;
+revoke all on function culva_count_tenant_history(text,bigint,bigint),
+  culva_purge_tenant_history(text,bigint,bigint,bigint),
+  culva_count_core_tenant_history(text,bigint,bigint),
+  culva_purge_core_tenant_history(text,bigint,bigint) from public;
+grant execute on function culva_count_tenant_history(text,bigint,bigint),
+  culva_purge_tenant_history(text,bigint,bigint,bigint),
+  culva_count_core_tenant_history(text,bigint,bigint),
+  culva_purge_core_tenant_history(text,bigint,bigint) to culva_api;
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('history_deletion', 3, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

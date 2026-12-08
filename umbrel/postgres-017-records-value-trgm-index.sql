@@ -19,9 +19,9 @@ create extension if not exists pg_trgm;
 create index if not exists records_value_trgm_idx
   on records using gin (lower(payload->>'value') gin_trgm_ops);
 
-insert into spm_schema_versions(component, version, applied_at)
+insert into culva_schema_versions(component, version, applied_at)
 values ('core_value_trgm_index', 1, now())
 on conflict (component) do update set
-  version = greatest(spm_schema_versions.version, excluded.version),
+  version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();
 
