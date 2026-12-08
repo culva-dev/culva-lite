@@ -3,8 +3,8 @@
 #   CULVA_IMAGE=ghcr.io/culva-dev/culva-personal:0.2.0-personal
 #   CULVA_EMBED_IMAGE=ghcr.io/culva-dev/culva-personal-embed:0.2.0-personal
 #
-# The defaults below carry the release tag; append `@sha256:<digest>` to both
-# when the release publishes its digests. Override both only together.
+# The defaults below pin the release tag and its digest. Override both only
+# together, and pin the digest again if you point at another release.
 #
 # The API publishes on loopback only, for the CLI and the local page. Store
 # packages (umbrel/) drop the host port and let the store proxy front it.
@@ -84,7 +84,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.0-personal}
+    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.0-personal@sha256:1e111ab6bc0cd450b1512d0d5d0a57e4bfc334a0fbc29f14d15844285c839400}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -100,7 +100,7 @@ services:
       retries: 10
 
   saas_api:
-    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.0-personal}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.0-personal@sha256:9cbebc87f3647ce37dd77abf9c3719b3ef2937ec947fac399a6216d51d0cac43}
     ports:
       - "127.0.0.1:${CULVA_PORT:-8790}:8000"
     volumes:
@@ -148,7 +148,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.0-personal}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.0-personal@sha256:9cbebc87f3647ce37dd77abf9c3719b3ef2937ec947fac399a6216d51d0cac43}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]
