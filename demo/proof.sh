@@ -12,6 +12,7 @@ envelope=$(mktemp)
 trap 'rm -f "$envelope"' EXIT
 culva() { bin/culva-local "$@"; }
 indent() { sed 's/^/   /'; }
+brief() { python3 demo/brief.py; }
 
 start=$(date +%s%N)
 culva remember "Retry cap is 3; upstream 502s spike under load." --topic ops \
@@ -23,17 +24,17 @@ done
 elapsed=$(( ($(date +%s%N) - start) / 1000000 ))
 
 echo "== 1. a supported question"
-printf '%s\n' "$answer" | indent
+printf '%s\n' "$answer" | brief | indent
 source_id=$(printf '%s\n' "$answer" | sed -n 's/.*"source_id": *"\([^"]*\)".*/\1/p' | head -1)
 echo "   answered in ${elapsed} ms, with the source it used"
 
 echo
 echo "== 2. a paraphrase with no shared term"
-culva recall "How many attempts before giving up?" --partition "$P" 2>/dev/null | indent
+culva recall "How many attempts before giving up?" --partition "$P" 2>/dev/null | brief | indent
 
 echo
 echo "== 3. a partition that holds nothing"
-culva recall "What is the retry cap?" --partition repo-demo-empty 2>/dev/null | indent
+culva recall "What is the retry cap?" --partition repo-demo-empty 2>/dev/null | brief | indent
 
 echo
 echo "== 4. a handoff envelope, sealed and verified offline"
@@ -47,24 +48,7 @@ done
 culva artifact "$case_id" "answer came from $source_id" --partition "$P" >/dev/null 2>&1
 culva case-envelope "$case_id" --version 1 > "$envelope" 2>/dev/null
 
-python3 - "$envelope" <<'PY'
-import hashlib, json, sys
-
-document = json.loads(open(sys.argv[1]).read())
-stored = document.pop("envelope_sha256", "")
-
-
-def digest(value):
-    body = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(body.encode()).hexdigest()
-
-
-print("   case:", document["case_id"], "version:", document["state_version"])
-print("   seal:", stored[:16] + "…")
-print("   verifies offline:", digest(document) == stored)
-document["owner"] = "someone-else"
-print("   one changed character breaks it:", digest(document) != stored)
-PY
+python3 demo/seal.py "$envelope"
 
 echo
 echo "1 answer with its source, 2 honest refusals, 1 sealed handoff. All local."

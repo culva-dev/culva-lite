@@ -41,7 +41,7 @@ by hand, and in the acceptance script that has to pass before a release.
 One local API, a CLI and an MCP stdio server over the same partitioned store.
 Everything below is shipped and exercised by the acceptance script:
 
-- an evidence gate that returns `passed`, `no_candidate`, `no_semantic_support`
+- an evidence gate that returns `gate_passed`, `no_candidate`, `no_semantic_support`
   or `UNKNOWN` — recall exits non-zero on anything but `passed`, so scripts fail
   closed;
 - correct a source in place with its version history, and record feedback;
