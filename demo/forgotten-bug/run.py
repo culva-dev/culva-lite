@@ -111,7 +111,7 @@ def main() -> int:
         metrics["repeated_failure"] = bool(metrics.get("retried_failed_attempt"))
         metrics["success"] = bool(metrics["check_after_b"]) and metrics["adjudication"] in ("accepted", "none")
         (out / "metrics.json").write_text(json.dumps(metrics, indent=2, sort_keys=True))
-        print(json.dumps(metrics, sort_keys=True))
+        print(json.dumps({k: metrics[k] for k in ("arm","round","success","repeated_failure","adjudication","handoff_ms","tokens_est")}))
         return 0
     finally:
         api.terminate()

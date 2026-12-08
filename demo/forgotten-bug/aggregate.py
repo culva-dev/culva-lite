@@ -4,15 +4,16 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path("/mnt/intel/tmp/forgotten-bug")
+DEFAULT_ROOT = Path("/mnt/intel/tmp/forgotten-bug")
 
 
 def main() -> int:
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_ROOT
     rows = []
-    for path in sorted(ROOT.glob("r*-*/metrics.json")):
+    for path in sorted(root.glob("r*-*/metrics.json")):
         rows.append(json.loads(path.read_text()))
     if not rows:
-        print("no runs under", ROOT)
+        print("no runs under", root)
         return 1
     arms = {}
     for row in rows:
