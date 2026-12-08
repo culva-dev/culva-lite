@@ -79,10 +79,23 @@ begin
   end if;
 end $$;
 
+-- Fleet-wide extraction admission is shared by saas_api and extraction_worker.
+-- Provision it in this privileged, idempotent bootstrap so startup order can
+-- never make either app role the owner or cause a GRANT ownership race.
+create table if not exists culva_extraction_admission(
+  fleet text primary key,
+  active_count integer not null default 0 check (active_count >= 0),
+  updated_at timestamptz not null default now(),
+  check (fleet <> '')
+);
+alter table culva_extraction_admission owner to culva_table_owner;
+grant select, insert, update on culva_extraction_admission to culva_api, culva_recall_worker;
+
 alter table records owner to culva_table_owner;
 alter table archived_records owner to culva_table_owner;
 alter table authority_events owner to culva_table_owner;
 alter table topic_edges owner to culva_table_owner;
+alter table core_scope_revisions owner to culva_table_owner;
 alter table tenant_embedding_state owner to culva_table_owner;
 alter table placement_events owner to culva_table_owner;
 alter table placement_current owner to culva_table_owner;
@@ -95,6 +108,7 @@ alter table saas_quota_windows owner to culva_table_owner;
 alter table saas_jti_replay owner to culva_table_owner;
 alter table saas_memory_fences owner to culva_table_owner;
 alter table culva_schema_versions owner to culva_table_owner;
+alter table culva_extraction_admission owner to culva_table_owner;
 alter table saas_purge_records owner to culva_table_owner;
 alter table saas_source_purge_records owner to culva_table_owner;
 alter table saas_vector_cleanup_tasks owner to culva_table_owner;

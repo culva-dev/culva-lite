@@ -221,6 +221,48 @@ begin
     raise exception 'invalid bounded core history purge' using errcode = '22023';
   end if;
   perform pg_advisory_xact_lock(hashtextextended(p_tenant_id, 0));
+  insert into core_ingest_tombstones(
+    tenant_id, memory_namespace_id, account_epoch, namespace_generation, source_id
+  )
+  select distinct tenant_id, memory_namespace_id, account_epoch, namespace_generation, ''
+    from (
+      select tenant_id, memory_namespace_id, account_epoch, namespace_generation
+        from records
+       where tenant_id = p_tenant_id
+         and account_epoch <= p_max_account_epoch
+         and namespace_generation <= p_max_namespace_generation
+      union all
+      select tenant_id, memory_namespace_id, account_epoch, namespace_generation
+        from archived_records
+       where tenant_id = p_tenant_id
+         and account_epoch <= p_max_account_epoch
+         and namespace_generation <= p_max_namespace_generation
+      union all
+      select tenant_id, memory_namespace_id, account_epoch, namespace_generation
+        from authority_events
+       where tenant_id = p_tenant_id
+         and account_epoch <= p_max_account_epoch
+         and namespace_generation <= p_max_namespace_generation
+      union all
+      select tenant_id, memory_namespace_id, account_epoch, namespace_generation
+        from topic_edges
+       where tenant_id = p_tenant_id
+         and account_epoch <= p_max_account_epoch
+         and namespace_generation <= p_max_namespace_generation
+      union all
+      select tenant_id, memory_namespace_id, account_epoch, namespace_generation
+        from core_ingest_jobs
+       where tenant_id = p_tenant_id
+         and account_epoch <= p_max_account_epoch
+         and namespace_generation <= p_max_namespace_generation
+      union all
+      select tenant_id, memory_namespace_id, account_epoch, namespace_generation
+        from core_scope_revisions
+       where tenant_id = p_tenant_id
+         and account_epoch <= p_max_account_epoch
+         and namespace_generation <= p_max_namespace_generation
+    ) affected
+  on conflict do nothing;
   delete from records where tenant_id = p_tenant_id
     and account_epoch <= p_max_account_epoch
     and namespace_generation <= p_max_namespace_generation;

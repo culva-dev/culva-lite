@@ -10,3 +10,12 @@ create index if not exists saas_extraction_jobs_queued_available_idx
 create index if not exists saas_extraction_jobs_extracting_leased_idx
   on saas_extraction_jobs (leased_until)
   where state = 'extracting';
+
+insert into culva_schema_versions(component, version, applied_at)
+values ('extraction_jobs_index', 1, now())
+on conflict (component) do update set
+  version = greatest(culva_schema_versions.version, excluded.version),
+  applied_at = case
+    when culva_schema_versions.version < excluded.version then excluded.applied_at
+    else culva_schema_versions.applied_at
+  end;

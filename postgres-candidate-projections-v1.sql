@@ -243,8 +243,14 @@ select b.tenant_id,
 
 grant select on saas_candidates_read to culva_api, culva_recall_worker;
 
+-- The store gates startup on the read projection and the readiness model; the
+-- lexical lane has its own switch. Record every component this file satisfies,
+-- so the gate and the objects it stands on cannot disagree.
 insert into culva_schema_versions(component, version, applied_at)
-values ('candidate_projections', 1, now())
+values ('candidate_projections', 1, now()),
+       ('candidate_read_projection', 1, now()),
+       ('readiness_read_model', 1, now()),
+       ('candidate_lexical_projection', 1, now())
 on conflict (component) do update set
   version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();

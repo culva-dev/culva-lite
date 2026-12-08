@@ -5,7 +5,7 @@
 -- parse CPU, 12% TOAST detoast, 0.2% disk).  The stored generated column
 -- computes the identical vector once at write time; the GIN index serves
 -- the @@ filter and ts_rank_cd reads the stored value, measured 0.69ms on
--- the same tenant (bd Culva-Polaris-5ez).
+-- the same tenant (bd Culva-Culva-5ez).
 --
 -- The expression is byte-identical to the legacy query-side expression,
 -- including the simple regconfig literal (immutable two-argument form).

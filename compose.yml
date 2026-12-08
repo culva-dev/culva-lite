@@ -69,7 +69,8 @@ services:
       - ./postgres-history-deletion-v6.sql:/migrations/032-history-deletion-v6.sql:ro
       - ./postgres-history-deletion-v7.sql:/migrations/034-history-deletion-v7.sql:ro
       - ./postgres-context-artifacts-v1.sql:/migrations/033-context-artifacts-v1.sql:ro
-      - ./postgres-vector-externalization-v1.sql:/migrations/022-vector-externalization-v1.sql:ro
+      - ./postgres-vector-externalization-v1.sql:/migrations/022-vector-externalization.sql:ro
+      - ./postgres-cases-v1.sql:/migrations/024-cases-v1.sql:ro
       - ./postgres-candidate-projections-v1.sql:/migrations/023-candidate-projections-v1.sql:ro
       - ./postgres-recall-usage-v1.sql:/migrations/036-recall-usage-v1.sql:ro
       - ./postgres-consolidation-v6.sql:/migrations/020-consolidation-v6.sql:ro

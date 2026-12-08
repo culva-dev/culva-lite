@@ -818,3 +818,27 @@ values ('recall_metadata', 10, now())
 on conflict (component) do update set
   version = greatest(culva_schema_versions.version, excluded.version),
   applied_at = now();
+
+-- Cases (v0.1). Also applied by 024-cases-v1.sql on existing databases; both
+-- are idempotent so a fresh initdb and a migrated database converge.
+create table if not exists culva_cases (
+  tenant_id text not null,
+  namespace_id text not null,
+  account_epoch bigint not null default 1,
+  namespace_generation bigint not null default 1,
+  case_id text not null,
+  user_partition text not null default '',
+  title text not null,
+  status text not null default 'open'
+    check (status in ('open','blocked','verifying','verified','accepted')),
+  state_version integer not null default 1 check (state_version > 0),
+  owner_actor text not null,
+  acceptance_criteria jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (tenant_id, namespace_id, account_epoch, namespace_generation, case_id)
+);
+create index if not exists culva_cases_active_idx
+  on culva_cases (tenant_id, namespace_id, account_epoch, namespace_generation,
+                  status, updated_at desc);
+grant select, insert, update, delete on culva_cases to culva_api, culva_recall_worker;
