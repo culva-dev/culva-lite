@@ -67,6 +67,10 @@ if (( migration_005 < 6 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
     -f /migrations/020-consolidation-v6.sql
 fi
+if (( migration_005 < 7 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/021-consolidation-v7.sql
+fi
 
 # v10 alters saas_consolidation_scopes, which postgres-init.sql creates on a
 # fresh volume but 005/010/011 create on a database that predates it. Run it

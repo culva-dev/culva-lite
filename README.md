@@ -46,6 +46,9 @@ The local workflow includes:
 
 - a recall result with a source or a refusal reason such as `no_candidate`
   or `no_semantic_support` — check the exit status before using the result;
+- memory that evolves in the background: the same note written twice folds into
+  one observation, a changed one keeps `new (previously: old)`, and an answer
+  does not repeat a line it already carries;
 - correct a source in place with its version history, and record feedback;
 - archive a session, distil it into pending lessons, promote or reject them;
 - draft, publish and render skills with slot inputs;

@@ -4,6 +4,38 @@ The data directory (`./data` by default) holds the Postgres cluster and the
 secret file. Everything else is disposable. There is no encryption at rest;
 put the disk encryption you trust underneath.
 
+## How memory evolves
+
+Re-ingesting the same notes, or writing the same fact twice, leaves duplicate
+rows behind. A background pass folds recurring facts into **observations**: one
+bounded record per recurring statement, with the facts that cite it. When a
+later note contradicts an earlier one, the observation keeps both states in
+order (`new (previously: old)`), so history survives a rewrite. Nothing is
+deleted on the fast recall path, and a deleted source takes its observations
+with it.
+
+It is off by default. Enable it per deployment:
+
+```bash
+CULVA_MEMORY_CONSOLIDATION_MODE=local bin/culva-local up   # deterministic, zero-token
+```
+
+`local` is a rule that runs in the worker only while extraction is idle and
+costs no model tokens. `openai_compatible` asks a model instead — set
+`CULVA_MEMORY_CONSOLIDATION_*` or the `OPENAI_*` route; claims come out
+shorter and better targeted at token cost. `off` (the default) disables it.
+
+Measured cost, one seed, five recall tasks: successes identical (4/5 either
+way), input tokens +44% (median 200k → 288k per session) with the pass on,
+because observation records are longer than the facts they replace and the
+agent reads them. Turn it on when the store will live for months and recall
+quality matters more than the payload; leave it off for a tight token budget.
+
+Observations are recallable on their own. Set
+`CULVA_RECALL_OBSERVATION_ARM_ENABLED=true` to also offer the newest ones next
+to raw notes on every recall; this costs a little latency and is off by
+default.
+
 ## Backup
 
 ```bash

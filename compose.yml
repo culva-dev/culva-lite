@@ -74,6 +74,7 @@ services:
       - ./postgres-candidate-projections-v1.sql:/migrations/023-candidate-projections-v1.sql:ro
       - ./postgres-recall-usage-v1.sql:/migrations/036-recall-usage-v1.sql:ro
       - ./postgres-consolidation-v6.sql:/migrations/020-consolidation-v6.sql:ro
+      - ./postgres-consolidation-v7.sql:/migrations/021-consolidation-v7.sql:ro
       - ./postgres-partition-readiness-index.sql:/migrations/035-partition-readiness-index.sql:ro
       - ./postgres-sources-search-tsv.sql:/migrations/038-sources-search-tsv.sql:ro
       - ./postgres-worker-generation-lock-v1.sql:/migrations/013-worker-generation-lock-v1.sql:ro
@@ -117,6 +118,9 @@ services:
       CULVA_PROVIDER_CATALOG_LIVE: "false"
       CULVA_RECALL_MULTISIGNAL_SEMANTIC_ADMISSION_ENABLED: "true"
       CULVA_RECALL_VECTOR_WITNESS_MIN_SCORE: "0.42"
+      # Let recall offer consolidated observations next to raw notes. Only useful with
+      # consolidation on; inert while the store holds no observations.
+      CULVA_RECALL_OBSERVATION_ARM_ENABLED: ${CULVA_RECALL_OBSERVATION_ARM_ENABLED:-false}
       # Characters one rendered memory answer may carry. 200k is generous for a person reading a
       # UI and enormous for an agent paying per token; a bench or a tight budget lowers it.
       CULVA_RECALL_ASSEMBLY_CHAR_BUDGET: ${CULVA_RECALL_ASSEMBLY_CHAR_BUDGET:-200000}
@@ -126,6 +130,8 @@ services:
       CULVA_READ_CHUNK_HARD_CAP: ${CULVA_READ_CHUNK_HARD_CAP:-10}
       # Total tokens one read call may return across every source; 0 = unbounded.
       CULVA_READ_CALL_TOKEN_CEILING: ${CULVA_READ_CALL_TOKEN_CEILING:-0}
+      # Date each evidence line from its source header, so a reader can see which record is newer.
+      CULVA_RECALL_EVIDENCE_DATE_LABELS: ${CULVA_RECALL_EVIDENCE_DATE_LABELS:-false}
       CULVA_SAAS_TOKEN_ISSUER: culva-local
       CULVA_SAAS_TOKEN_AUDIENCE: culva-local
       CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID:?generate it}
@@ -181,6 +187,12 @@ services:
       CULVA_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
       CULVA_EMBEDDING_DIMENSIONS: "512"
       CULVA_EMBEDDING_NORMALIZATION: l2
+      # Background consolidation ("dreaming"): merge recurring notes into evolving
+      # observations so recall stops returning the same fact once per session.
+      # "local" is the deterministic, zero-LLM consolidator. Off by default: on the
+      # five-task grid it cost 44% more tokens at the same success rate.
+      CULVA_MEMORY_CONSOLIDATION_MODE: ${CULVA_MEMORY_CONSOLIDATION_MODE:-off}
+      CULVA_MEMORY_CONSOLIDATION_IDLE_SECONDS: ${CULVA_MEMORY_CONSOLIDATION_IDLE_SECONDS:-30}
       CULVA_WORKER_HEARTBEAT_FILE: /tmp/culva-worker-heartbeat.json
     depends_on:
       postgres_migrate:

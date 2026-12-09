@@ -6,6 +6,25 @@
 
 ## Unreleased
 
+- memory now evolves: a background pass folds recurring notes into bounded
+  observations and keeps contradictions as `new (previously: old)` instead of
+  piling up near-duplicates. Off by default; enable with
+  `CULVA_MEMORY_CONSOLIDATION_MODE=local` (deterministic, zero-token,
+  worker-side only) or `openai_compatible` for a model route.
+  `CULVA_RECALL_OBSERVATION_ARM_ENABLED` additionally offers the newest
+  observations on every recall. Medians on the five-task grid: same successes,
+  44% more input tokens with it on, so a token-tight deployment should leave it
+  off. New migration `consolidation-v7` grants the worker role the outbox trim
+  function
+- an answer no longer repeats a line it already carries: a rendered evidence
+  line that appears verbatim in a longer line of the same answer is dropped
+  (lines under 40 characters are kept)
+- fixed: the rule consolidator emitted one update per matching fact and the
+  store rejects duplicate candidate ids, so every consolidation scope stalled
+  after its first batch; observations also grew unbounded into 8,000-character
+  blobs — the rule now splits at 600 characters
+- fixed: observed retrieval read `candidate_user_partition` off the base table,
+  where the column does not exist (500 on every recall with the arm on)
 - renamed the repository, local CLI, images, environment variables, database,
   schema objects and service roles from SPM to Culva. Images are now
   `ghcr.io/culva-dev/culva-personal:0.2.0-personal` and
