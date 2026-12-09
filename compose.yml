@@ -120,6 +120,10 @@ services:
       # Characters one rendered memory answer may carry. 200k is generous for a person reading a
       # UI and enormous for an agent paying per token; a bench or a tight budget lowers it.
       CULVA_RECALL_ASSEMBLY_CHAR_BUDGET: ${CULVA_RECALL_ASSEMBLY_CHAR_BUDGET:-200000}
+      # Ceilings for one `read` call. A read returns original text, and a source
+      # can be a whole session transcript, so the defaults are generous.
+      CULVA_READ_TOKEN_CEILING: ${CULVA_READ_TOKEN_CEILING:-15000}
+      CULVA_READ_CHUNK_HARD_CAP: ${CULVA_READ_CHUNK_HARD_CAP:-10}
       CULVA_SAAS_TOKEN_ISSUER: culva-local
       CULVA_SAAS_TOKEN_AUDIENCE: culva-local
       CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID:?generate it}
