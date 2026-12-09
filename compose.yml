@@ -122,7 +122,7 @@ services:
       # Required when the route publishes no model metadata (a plain gateway).
       CULVA_MEMORY_MODEL_CONTEXT_TOKENS: ${CULVA_MEMORY_MODEL_CONTEXT_TOKENS:-}
       # One provider call can carry eight 12k-char sources; 60 s times out.
-      CULVA_EXTRACTION_TIMEOUT_SECONDS: ${CULVA_EXTRACTION_TIMEOUT_SECONDS:-180}
+      CULVA_EXTRACTION_TIMEOUT_SECONDS: ${CULVA_EXTRACTION_TIMEOUT_SECONDS:-480}
       CULVA_PROVIDER_CATALOG_LIVE: "false"
       CULVA_RECALL_MULTISIGNAL_SEMANTIC_ADMISSION_ENABLED: "true"
       CULVA_RECALL_VECTOR_WITNESS_MIN_SCORE: "0.42"
@@ -189,7 +189,7 @@ services:
       # Required when the route publishes no model metadata (a plain gateway).
       CULVA_MEMORY_MODEL_CONTEXT_TOKENS: ${CULVA_MEMORY_MODEL_CONTEXT_TOKENS:-}
       # One provider call can carry eight 12k-char sources; 60 s times out.
-      CULVA_EXTRACTION_TIMEOUT_SECONDS: ${CULVA_EXTRACTION_TIMEOUT_SECONDS:-180}
+      CULVA_EXTRACTION_TIMEOUT_SECONDS: ${CULVA_EXTRACTION_TIMEOUT_SECONDS:-480}
       CULVA_SAAS_TOKEN_ISSUER: culva-local
       CULVA_SAAS_TOKEN_AUDIENCE: culva-local
       CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID}
