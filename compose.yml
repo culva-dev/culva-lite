@@ -113,8 +113,16 @@ services:
       CULVA_MODE: saas
       CULVA_DEPLOYMENT_PROFILE: local
       CULVA_PLAN_AUTHORITY: local
-      CULVA_MEMORY_MODEL_MODE: local
+      CULVA_MEMORY_MODEL_MODE: ${CULVA_MEMORY_MODEL_MODE:-local}
       CULVA_MEMORY_SELECTOR_MODE: local
+      # Read only when the extractor mode is openai_compatible (see extraction_worker).
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_EXTRACTION_MODEL: ${OPENAI_EXTRACTION_MODEL:-}
+      # Required when the route publishes no model metadata (a plain gateway).
+      CULVA_MEMORY_MODEL_CONTEXT_TOKENS: ${CULVA_MEMORY_MODEL_CONTEXT_TOKENS:-}
+      # One provider call can carry eight 12k-char sources; 60 s times out.
+      CULVA_EXTRACTION_TIMEOUT_SECONDS: ${CULVA_EXTRACTION_TIMEOUT_SECONDS:-180}
       CULVA_PROVIDER_CATALOG_LIVE: "false"
       CULVA_RECALL_MULTISIGNAL_SEMANTIC_ADMISSION_ENABLED: "true"
       CULVA_RECALL_VECTOR_WITNESS_MIN_SCORE: "0.42"
@@ -172,7 +180,16 @@ services:
       CULVA_MODE: saas
       CULVA_DEPLOYMENT_PROFILE: local
       CULVA_PLAN_AUTHORITY: local
-      CULVA_MEMORY_MODEL_MODE: local
+      CULVA_MEMORY_MODEL_MODE: ${CULVA_MEMORY_MODEL_MODE:-local}
+      # Only read when the mode above is openai_compatible: the extractor then
+      # asks this OpenAI-compatible route instead of the local rule.
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_EXTRACTION_MODEL: ${OPENAI_EXTRACTION_MODEL:-}
+      # Required when the route publishes no model metadata (a plain gateway).
+      CULVA_MEMORY_MODEL_CONTEXT_TOKENS: ${CULVA_MEMORY_MODEL_CONTEXT_TOKENS:-}
+      # One provider call can carry eight 12k-char sources; 60 s times out.
+      CULVA_EXTRACTION_TIMEOUT_SECONDS: ${CULVA_EXTRACTION_TIMEOUT_SECONDS:-180}
       CULVA_SAAS_TOKEN_ISSUER: culva-local
       CULVA_SAAS_TOKEN_AUDIENCE: culva-local
       CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID}
