@@ -124,6 +124,8 @@ services:
       # can be a whole session transcript, so the defaults are generous.
       CULVA_READ_TOKEN_CEILING: ${CULVA_READ_TOKEN_CEILING:-15000}
       CULVA_READ_CHUNK_HARD_CAP: ${CULVA_READ_CHUNK_HARD_CAP:-10}
+      # Total tokens one read call may return across every source; 0 = unbounded.
+      CULVA_READ_CALL_TOKEN_CEILING: ${CULVA_READ_CALL_TOKEN_CEILING:-0}
       CULVA_SAAS_TOKEN_ISSUER: culva-local
       CULVA_SAAS_TOKEN_AUDIENCE: culva-local
       CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID:?generate it}
