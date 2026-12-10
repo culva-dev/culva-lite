@@ -81,8 +81,8 @@ installed on a store yet.
 - Source purge is synchronous on the data plane (`forget`/MCP `delete`), so no
   deletion worker is needed for single-source deletes. `destroy` removes the
   stack and the data directory; export first if the data should survive.
-- Vectors live in Postgres (pgvector); the span index is still a no-op.
-- Quality is below hosted: paraphrase without a shared term still refuses.
+- Vectors and spans live in Postgres (pgvector); the span index is written at ingest and read at recall.
+- Quality is below hosted: a paraphrase with no supporting span in either leg still refuses.
   `CULVA_RECALL_VECTOR_WITNESS_MIN_SCORE` defaults to 0.42 here (0.55 hosted was
   voyage-calibrated); the multisignal path only admits when lexical partial
   support exists.

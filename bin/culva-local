@@ -31,6 +31,11 @@ case "${1:-}" in
     "${COMPOSE[@]}" run --rm postgres_migrate
     shift
     run_cli init "$@"
+    # Print the one credential the operator needs, once. It is the same token
+    # `endpoint` reports later; it also stays in ./data/local.json.
+    token=$(sed -n 's/.*"internal_token": *"\([^"]*\)".*/\1/p' "$CULVA_DATA_DIR/local.json" | head -n1)
+    echo "endpoint: http://127.0.0.1:${CULVA_PORT:-8790}"
+    [ -n "$token" ] && echo "key: $token"
     echo "next: bin/culva-local up"
     ;;
   up) "${COMPOSE[@]}" up -d ;;

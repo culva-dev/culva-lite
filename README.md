@@ -63,13 +63,12 @@ hashed — so two projects never mix without configuring anything.
 
 ## Limits, stated up front
 
-Recall is lexical-first: a paraphrase with no shared term in the index is
-refused even when a human would connect it. The gate protects against invention;
-it narrows recall. `UNKNOWN` and a refusal are normal answers here, and a client
-should have a path for them.
+Recall runs lexical and dense legs over a span index; a paraphrase with no
+shared term can still be refused when neither leg finds a supporting span. The
+gate protects against invention; it narrows recall. `UNKNOWN` and a refusal are
+normal answers here, and a client should have a path for them.
 
-The span index is a no-op, images are amd64 and arm64, and a Raspberry Pi has not
-been run yet. Distillation uses a local rule extractor unless `OPENAI_BASE_URL`
+Images are amd64 and arm64, and a Raspberry Pi has not been run yet. Distillation uses a local rule extractor unless `OPENAI_BASE_URL`
 points at a model. Signed licences are still open. This is a preview.
 
 ## Wire an agent to it
