@@ -82,3 +82,21 @@ a fresh stack is the safe path if a migration changed the schema.
 Secrets live in `./data/.env.personal`. Without them the database cannot be
 opened. Keep the bundle and the env file together, offline, with the same care
 as the machine.
+
+## Model route and extraction load
+
+Extraction runs the local rule extractor unless `CULVA_MEMORY_MODEL_MODE=openai_compatible`
+and `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_EXTRACTION_MODEL` are set. The route is the
+stack's only outbound call and carries source text.
+
+| Variable | Default | Use |
+|---|---|---|
+| `CULVA_EXTRACTION_TIMEOUT_SECONDS` | `480` | Read timeout per provider call |
+| `CULVA_EXTRACTION_BATCH_SOURCES` | `8` | Sources per call; long sources split again by size |
+| `CULVA_WORKER_EXTRACTION_CONCURRENCY` | `4` | Worker threads |
+| `CULVA_QUOTA_MAX_QUEUE_DEPTH` | `100` | Pending jobs before ingest answers 429 |
+| `CULVA_LOCAL_REQUESTS_PER_MINUTE` | `120` | Plan window; raise it for a bulk import |
+
+A bulk import over the default window answers `429 BACKPRESSURE` and the CLI retries; raise the
+window and the queue depth for large loads. Reasoning models can spend the whole output budget
+before the answer, so a route to one needs the timeout above, not a smaller one.

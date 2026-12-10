@@ -1,7 +1,9 @@
 # Personal edition (self-hosted, no control plane)
 
 Status: **working slice**. Ingest, extraction, recall, purge, export/import and
-the stdio MCP adapter run with no hosted control plane and no external model.
+the stdio MCP adapter run with no hosted control plane. Extraction is the local
+rule extractor by default; `CULVA_MEMORY_MODEL_MODE=openai_compatible` points it
+at an OpenAI-compatible route instead, which is then the only outbound call.
 Included: local UI, storage read-only refusal, partition wipe, full teardown.
 Not yet included: signed licenses. Images are built for amd64 and arm64; a Pi
 has not been run yet.
@@ -20,7 +22,7 @@ bin/culva-local doctor
 bin/culva-local demo                # the three verdicts, fixed corpus
 bin/culva-local remember "Retry cap is 3; upstream 502s spike under load."
 bin/culva-local recall "What is the retry cap and why?"
-bin/culva-local forget <source_id>   # synchronous purge, frees the row
+bin/culva-local forget <source_id>   # synchronous purge; prints the signed receipt
 bin/culva-local wipe                 # purge the whole partition (bumps the fence)
 bin/culva-local export /data/bundle  # checksummed JSONL bundle under ./data
 bin/culva-local import /data/bundle --partition repo-other
