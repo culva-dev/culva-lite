@@ -174,7 +174,11 @@ culva recall "部署在什么时候" --partition "$PARTITION-b" 2>/dev/null \
   | grep -q '"passed"' || fail "imported bundle does not recall"
 echo "ok: export/import"
 
-culva forget "$SID" >/dev/null
+RECEIPT=$(culva forget "$SID")
+# The receipt is the artifact a deletion request is answered with: signed, with
+# the counts it removed. A bare receipt_id is not checkable.
+grep -q '"signature"' <<<"$RECEIPT" || fail "forget printed no signed receipt"
+grep -q '"deleted_sources": 1' <<<"$RECEIPT" || fail "receipt does not count the source"
 # The imported copy and the lesson can still answer, so judge the purge by the
 # evidence: this source id must be gone.
 PURGED=$(culva recall "部署在什么时候" 2>/dev/null || true)
