@@ -173,6 +173,11 @@ services:
       CULVA_SAAS_JWS_SECRET: ${CULVA_SAAS_JWS_SECRET:?generate it}
       CULVA_EVIDENCE_JWS_KID: evidence-local
       CULVA_EVIDENCE_JWS_SECRET: ${CULVA_EVIDENCE_JWS_SECRET:?generate it}
+      # EdDSA purge receipts verify with a public key; HS256 falls back to the
+      # evidence secret when these are empty.
+      CULVA_PURGE_RECEIPT_ALG: ${CULVA_PURGE_RECEIPT_ALG:-HS256}
+      CULVA_PURGE_RECEIPT_SECRET: ${CULVA_PURGE_RECEIPT_SECRET:-}
+      CULVA_PURGE_RECEIPT_KID: ${CULVA_PURGE_RECEIPT_KID:-}
       CULVA_CONTROL_SYNC_SECRET: ${CULVA_CONTROL_SYNC_SECRET:?generate it}
       CULVA_GATEWAY_DATA_PLANE_SECRET: ${CULVA_GATEWAY_DATA_PLANE_SECRET:?generate it}
       CULVA_METADATA_DSN: postgresql://culva_api:${CULVA_API_DB_PASSWORD}@postgres:5432/culva
