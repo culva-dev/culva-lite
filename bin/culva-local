@@ -48,6 +48,21 @@ case "${1:-}" in
     echo "CULVA_API_KEY=$token"
     ;;
   demo) exec "$(dirname "$0")/../demo/proof.sh" ;;
+  verify)
+    # Verify a receipt offline with the signer's public key. The receipt must
+    # live under the mounted data directory.
+    file="${2:-}"
+    [ -n "$file" ] || { echo "usage: bin/culva-local verify <receipt.json> --public-key <hex>"; exit 2; }
+    shift 2
+    abs=$(realpath -- "$file")
+    data=$(realpath -m -- "$CULVA_DATA_DIR")
+    case "$abs" in
+      "$data"/*) rel="${abs#"$data"/}" ;;
+      *) echo "receipt must live under $CULVA_DATA_DIR"; exit 2 ;;
+    esac
+    "${COMPOSE[@]}" exec -T -u "$(id -u):$(id -g)" saas_api \
+      python /app/scripts/verify_receipt.py "/data/$rel" "$@"
+    ;;
   destroy)
     yes=""
     [ "${2:-}" = "--yes" ] && yes=1
