@@ -1,16 +1,20 @@
 # Culva Ledger
 
-Memory for agents that has to show its source. Answers are backed by a stored
-text or refused with a machine-readable reason; nothing is filled in.
+Give the next agent the decision, the original source and the work still to do.
+
+**Example: prepare a team meeting.** A researcher saves three interview notes.
+An editor drafts a brief, then learns two notes came from the same person.
+The next agent can check the originals, correct the count to two participants
+and carry the counting rule into the next report after review.
 
 Everything runs on your machine: Postgres with pgvector and a bundled ONNX
 embedding model. No account, no telemetry, no external API. This repository
 holds the deployment assets; the runtime images are public on GHCR and the core
 is proprietary under the [Community licence](LICENSE-COMMUNITY.md).
 
-## Prove it in sixty seconds
+## Check a local handoff
 
-Two commands. `demo` writes a fact, asks for it, asks badly, asks an empty
+After setup, `demo` writes a fact, asks for it, tries a paraphrase, asks an empty
 partition, then seals a handoff envelope and checks the seal offline.
 
 ```bash
@@ -21,7 +25,7 @@ bin/culva-local init && bin/culva-local up && bin/culva-local demo
 What you should see, in this order:
 
 1. **An answer with its source** — the stored text plus the `source_id` it came
-   from, and how long it took.
+   from, and elapsed time including ingestion and polling.
 2. **A refusal with a reason** — a paraphrase that shares no term is
    `no_semantic_support`, not a plausible guess.
 3. **An empty partition refuses too** — `no_candidate`, which is a different
@@ -29,21 +33,19 @@ What you should see, in this order:
 4. **A sealed envelope** — a case snapshot whose SHA-256 verifies offline, and
    stops verifying when one character changes.
 
-![passed verdict with source](docs/verdict-passed.png)
+![passed verdict with source, sample demo output](docs/verdict-passed.png)
 
-![refused verdict with reason](docs/verdict-refused.png)
+![refused verdicts with reasons, sample demo output](docs/verdict-refused.png)
 
-The same four things are in the loopback UI at <http://127.0.0.1:8790/local>,
-by hand, and in the acceptance script that has to pass before a release.
+Try saving and recalling a note in the local UI at <http://127.0.0.1:8790/local>.
 
 ## What is actually in there
 
 One local API, a CLI and an MCP stdio server over the same partitioned store.
-Everything below is shipped and exercised by the acceptance script:
+The local workflow includes:
 
-- an evidence gate that returns `gate_passed`, `no_candidate`, `no_semantic_support`
-  or `UNKNOWN` — recall exits non-zero on anything but `passed`, so scripts fail
-  closed;
+- a recall result with a source or a refusal reason such as `no_candidate`
+  or `no_semantic_support` — check the exit status before using the result;
 - correct a source in place with its version history, and record feedback;
 - archive a session, distil it into pending lessons, promote or reject them;
 - draft, publish and render skills with slot inputs;
@@ -75,26 +77,28 @@ Register the stdio server — no URL, no key:
 claude mcp add culva -- "$PWD/bin/culva-local" mcp
 ```
 
-Or in the CLI, which is the supported path for remember/recall/forget:
+Use a trusted local client: it acts with the permissions of this installation.
+The [agent instructions](https://github.com/culva-dev/culva-mcp/blob/main/docs/agent-instructions.md)
+use the legacy server name `spm`. If you registered `culva` above, use `culva`
+when referring to the server in your project instructions.
+
+Or try a decision in the CLI. Wait for the source to become searchable before
+asking the second question, then compare its source ID with the write receipt.
 
 ```bash
-bin/culva-local remember "Retry cap is 3; upstream 502s spike under load."
-bin/culva-local recall  "What is the retry cap?"
-bin/culva-local forget  <source_id>
+bin/culva-local remember "For the research brief, count participants, not interview notes."
+bin/culva-local recall "How do we count participants for the research brief?"
 ```
 
 [demo/forgotten-bug](demo/forgotten-bug) is the handoff experiment: one bug, two
 agents, with the ledger and without it, measured on real models.
 
 Full steps, the state file and the CLI: [INSTALL.md](INSTALL.md). Backup,
-restore and upgrade: [OPERATIONS.md](OPERATIONS.md). Every image digest is
-signed keyless; [SECURITY.md](SECURITY.md) has the `cosign verify` command.
+restore and upgrade: [OPERATIONS.md](OPERATIONS.md). See [SECURITY.md](SECURITY.md) for the `cosign verify` command.
 History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 
 [Community Edition](LICENSE-COMMUNITY.md); the everyday questions (team use,
 consulting, redistribution, forks) are answered in plain language in the
-[licence FAQ](LICENSE-FAQ.md). The MCP client is MIT in its own repository; it is
-`@culva/culva-mcp` once npm has the new name, and installs today as
-`@spmos/spm-mcp`.
+[licence FAQ](LICENSE-FAQ.md). The separate [MCP relay](https://github.com/culva-dev/culva-mcp) has its own MIT licence.
