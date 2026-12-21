@@ -2,11 +2,17 @@
 
 Images (linux/amd64, pinned by digest):
 
-- `ghcr.io/culva-dev/culva-personal:0.2.1-personal@sha256:2247f51ea5ea1e89705f0882b23f30b109183c31e020f53e864e38356e2b0da5`
-- `ghcr.io/culva-dev/culva-personal-embed:0.2.1-personal@sha256:edf3219409ddbaef690f6c6338df40199cd00ca7a054b545542076b4a4f5e8de`
+- `ghcr.io/culva-dev/culva-personal:0.2.1-personal@sha256:1c456ce21460bfe4c0dfe0649aa31c9e9d798a2f5f2bd456efbc614f8306a9c7`
+- `ghcr.io/culva-dev/culva-personal-embed:0.2.1-personal@sha256:a2a635d544a7b282ce8b4865758a7fb5bcabc0cc793a43973bcaa5820a04f5a0`
 
 Built from `culva-dev/culva-core` commit `afd69feb19dadd4b53851859350e2cf2cce2d85a`
 (tag `v0.2.1-personal`).
+
+These images are linux/amd64 and were pushed from the release build host after the
+tag-triggered workflow could not write to the org package (the package is not
+linked to the repository, so `GITHUB_TOKEN` gets `permission_denied`). They are
+not cosign-signed; linking the package to `culva-core` in the org package
+settings enables signed workflow releases.
 
 ## Changes since 0.2.0
 
