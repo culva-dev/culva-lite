@@ -6,6 +6,7 @@
 
 ## Unreleased
 
+- fixed: `bin/culva-local init` and `endpoint` now honor `CULVA_PORT` from the installation env file as well as the shell, matching the Compose port mapping
 - fixed: `bin/culva-local up` now copies collaboration and event spool files from a stopped pre-bind-mount API container into the data directory before recreating it, preventing silent loss on upgrade
 - fixed: `bin/culva-local init` and `up` create the host collaboration/event spool directories before Compose mounts them, so Docker no longer auto-creates them as root-owned directories
 - fixed: `bin/culva-local doctor` now passes the host `docker compose ps` rows into the API container, so the documented doctor command works without a Docker CLI inside the image

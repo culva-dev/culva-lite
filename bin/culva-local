@@ -15,6 +15,13 @@ if [ -f "$CULVA_DATA_DIR/.env.personal" ] && ! grep -q '^CULVA_EVIDENCE_ED25519_
   printf 'CULVA_EVIDENCE_ED25519_PRIVATE_KEY=%s\n' "$(openssl rand -hex 32)" >> "$CULVA_DATA_DIR/.env.personal"
 fi
 COMPOSE=(docker compose --env-file "$CULVA_DATA_DIR/.env.personal")
+host_port() {
+  local port="${CULVA_PORT:-}"
+  if [ -z "$port" ] && [ -f "$CULVA_DATA_DIR/.env.personal" ]; then
+    port=$(sed -n 's/^CULVA_PORT=//p' "$CULVA_DATA_DIR/.env.personal" | tail -n1)
+  fi
+  printf '%s\n' "${port:-8790}"
+}
 rescue_spools() {
   local project container status mounts target dest
   project="${COMPOSE_PROJECT_NAME:-}"
@@ -82,7 +89,7 @@ case "${1:-}" in
     if [ "$show_key" = 1 ] && [ -f "$state_file" ]; then
       token=$(sed -n 's/.*"internal_token": *"\([^"]*\)".*/\1/p' "$state_file" | head -n1)
     fi
-    echo "endpoint: http://127.0.0.1:${CULVA_PORT:-8790}"
+    echo "endpoint: http://127.0.0.1:$(host_port)"
     [ "$show_key" = 1 ] && [ -n "$token" ] && echo "key: $token"
     echo "next: bin/culva-local up"
     ;;
@@ -96,7 +103,7 @@ case "${1:-}" in
   endpoint)
     token=$("${COMPOSE[@]}" exec -T saas_api python -c \
       "import json; print(json.load(open('$CULVA_LOCAL_STATE'))['internal_token'])")
-    echo "CULVA_BASE_URL=http://127.0.0.1:${CULVA_PORT:-8790}"
+    echo "CULVA_BASE_URL=http://127.0.0.1:$(host_port)"
     echo "CULVA_API_KEY=$token"
     ;;
   demo) exec "$(dirname "$0")/../demo/proof.sh" ;;
