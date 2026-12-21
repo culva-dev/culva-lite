@@ -69,9 +69,10 @@ pass without duplicating.
 4. Run `bin/culva-local doctor` and one known `recall`.
 
 If the old API container was created before the collaboration and event
-spools moved to bind mounts, stop it without removing it and copy its files
-into the data directory first; otherwise the new mounts hide the container
-layer files:
+spools moved to bind mounts, stop it without removing it. `bin/culva-local up`
+then copies its files into `data/collab` and `data/events` before recreating
+it. For direct `docker compose` upgrades or manual recovery, copy them first;
+otherwise the new mounts hide the container-layer files:
 
 ```bash
 docker compose stop saas_api

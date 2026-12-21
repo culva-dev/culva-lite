@@ -15,6 +15,40 @@ if [ -f "$CULVA_DATA_DIR/.env.personal" ] && ! grep -q '^CULVA_EVIDENCE_ED25519_
   printf 'CULVA_EVIDENCE_ED25519_PRIVATE_KEY=%s\n' "$(openssl rand -hex 32)" >> "$CULVA_DATA_DIR/.env.personal"
 fi
 COMPOSE=(docker compose --env-file "$CULVA_DATA_DIR/.env.personal")
+rescue_spools() {
+  local project container status mounts target dest
+  project="${COMPOSE_PROJECT_NAME:-}"
+  if [ -z "$project" ] && [ -f "$CULVA_DATA_DIR/.env.personal" ]; then
+    project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$CULVA_DATA_DIR/.env.personal" | tail -n1)
+  fi
+  [ -n "$project" ] || project=$(sed -n 's/^name: *//p' compose.yml | head -n1)
+  container=$(docker ps -aq --filter "label=com.docker.compose.project=$project" \
+    --filter "label=com.docker.compose.service=saas_api" 2>/dev/null | head -n1 || true)
+  [ -n "$container" ] || return 0
+  mounts=$(docker inspect --format '{{range .Mounts}}{{.Destination}}{{"\n"}}{{end}}' "$container" 2>/dev/null || true)
+  if printf '%s\n' "$mounts" | grep -qx '/app/collab' && printf '%s\n' "$mounts" | grep -qx '/app/events'; then
+    return 0
+  fi
+  status=$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null || true)
+  if [ "$status" != exited ]; then
+    echo "culva: stop saas_api without removing it before upgrading its spool mounts" >&2
+    return 1
+  fi
+  mkdir -p "$CULVA_DATA_DIR/collab" "$CULVA_DATA_DIR/events"
+  for target in collab events; do
+    dest="$CULVA_DATA_DIR/$target"
+    if [ -n "$(find "$dest" -mindepth 1 -maxdepth 1 2>/dev/null)" ]; then
+      echo "culva: $dest already has files; leaving them unchanged" >&2
+      continue
+    fi
+    if docker cp "$container:/app/$target/." - >/dev/null 2>&1; then
+      docker cp "$container:/app/$target/." "$dest/" >/dev/null
+    else
+      echo "culva: could not read /app/$target from old saas_api; inspect it before upgrading" >&2
+      return 1
+    fi
+  done
+}
 cli() { "${COMPOSE[@]}" exec -T -u "$(id -u):$(id -g)" -e CULVA_COMPOSE_FILE -e CULVA_LOCAL_STATE -e CULVA_LOCAL_BASE_URL saas_api python -m integrations.personal.cli "$@"; }
 run_cli() { "${COMPOSE[@]}" run --rm --no-deps -u "$(id -u):$(id -g)" -e CULVA_COMPOSE_FILE -e CULVA_LOCAL_STATE -e CULVA_LOCAL_BASE_URL saas_api python -m integrations.personal.cli "$@"; }
 
@@ -54,6 +88,7 @@ case "${1:-}" in
     ;;
   up)
     mkdir -p "$CULVA_DATA_DIR/collab" "$CULVA_DATA_DIR/events"
+    rescue_spools || exit 1
     "${COMPOSE[@]}" up -d
     ;;
   down) "${COMPOSE[@]}" down ;;
