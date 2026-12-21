@@ -9,6 +9,15 @@ services:
 
   postgres:
     image: pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    # Ceiling against the desktop stack (154-210 MiB per service idle)
+    # with room for a burst; a 4 GB box fails one service soft instead
+    # of OOM-killing the app. Not a Pi measurement yet.
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+        reservations:
+          memory: 128m
     restart: unless-stopped
     environment:
       POSTGRES_DB: culva
@@ -47,6 +56,12 @@ services:
       - ./postgres-history-deletion.sql:/migrations/003-history-deletion.sql:ro
       - ./postgres-candidate-identifier-search.sql:/migrations/004-candidate-identifier-search.sql:ro
       - ./postgres-consolidation.sql:/migrations/005-consolidation.sql:ro
+      - ./postgres-consolidation-v3.sql:/migrations/030-consolidation-v3.sql:ro
+      - ./postgres-consolidation-v4.sql:/migrations/011-consolidation-v4.sql:ro
+      - ./postgres-consolidation-v5.sql:/migrations/019-consolidation-v5.sql:ro
+      - ./postgres-consolidation-v6.sql:/migrations/020-consolidation-v6.sql:ro
+      - ./postgres-consolidation-v7.sql:/migrations/021-consolidation-v7.sql:ro
+      - ./postgres-history-deletion-v4.sql:/migrations/012-history-deletion-v4.sql:ro
       - ./postgres-vector-cleanup-rls.sql:/migrations/006-vector-cleanup-rls.sql:ro
       - ./postgres-observation-lookup.sql:/migrations/007-observation-lookup.sql:ro
       - ./postgres-lineage-graph.sql:/migrations/008-lineage-graph.sql:ro
@@ -54,28 +69,23 @@ services:
       - ./postgres-010-records-topic-index.sql:/migrations/010-records-topic-index.sql:ro
       - ./postgres-016-records-topic-key-index.sql:/migrations/016-records-topic-key-index.sql:ro
       - ./postgres-017-records-value-trgm-index.sql:/migrations/017-records-value-trgm-index.sql:ro
-      - ./postgres-candidates-source-scoped-index-v1.sql:/migrations/018-candidates-source-scoped-index.sql:ro
-      - ./postgres-retention-sweep-index.sql:/migrations/037-retention-sweep-index.sql:ro
-      - ./postgres-consolidation-v3.sql:/migrations/030-consolidation-v3.sql:ro
-      - ./postgres-consolidation-v4.sql:/migrations/011-consolidation-v4.sql:ro
-      - ./postgres-history-deletion-v4.sql:/migrations/012-history-deletion-v4.sql:ro
-      - ./postgres-history-deletion-v5.sql:/migrations/031-history-deletion-v5.sql:ro
-      - ./postgres-consolidation-v5.sql:/migrations/019-consolidation-v5.sql:ro
-      - ./postgres-history-deletion-v6.sql:/migrations/032-history-deletion-v6.sql:ro
-      - ./postgres-history-deletion-v7.sql:/migrations/034-history-deletion-v7.sql:ro
-      - ./postgres-context-artifacts-v1.sql:/migrations/033-context-artifacts-v1.sql:ro
-      - ./postgres-vector-externalization-v1.sql:/migrations/022-vector-externalization.sql:ro
-      - ./postgres-cases-v1.sql:/migrations/024-cases-v1.sql:ro
-      - ./postgres-cases-v2.sql:/migrations/039-cases-v2.sql:ro
-      - ./postgres-artifact-audit-v1.sql:/migrations/040-artifact-audit-v1.sql:ro
-      - ./postgres-candidate-projections-v1.sql:/migrations/023-candidate-projections-v1.sql:ro
-      - ./postgres-recall-usage-v1.sql:/migrations/036-recall-usage-v1.sql:ro
-      - ./postgres-consolidation-v6.sql:/migrations/020-consolidation-v6.sql:ro
-      - ./postgres-partition-readiness-index.sql:/migrations/035-partition-readiness-index.sql:ro
-      - ./postgres-sources-search-tsv.sql:/migrations/038-sources-search-tsv.sql:ro
       - ./postgres-worker-generation-lock-v1.sql:/migrations/013-worker-generation-lock-v1.sql:ro
       - ./postgres-candidates-readiness-index.sql:/migrations/014-candidates-readiness-index.sql:ro
       - ./postgres-extraction-jobs-index.sql:/migrations/015-extraction-jobs-index.sql:ro
+      - ./postgres-history-deletion-v5.sql:/migrations/031-history-deletion-v5.sql:ro
+      - ./postgres-context-artifacts-v1.sql:/migrations/033-context-artifacts-v1.sql:ro
+      - ./postgres-vector-externalization-v1.sql:/migrations/022-vector-externalization.sql:ro
+      - ./postgres-candidate-projections-v1.sql:/migrations/023-candidate-projections-v1.sql:ro
+      - ./postgres-cases-v1.sql:/migrations/024-cases-v1.sql:ro
+      - ./postgres-cases-v2.sql:/migrations/039-cases-v2.sql:ro
+      - ./postgres-artifact-audit-v1.sql:/migrations/040-artifact-audit-v1.sql:ro
+      - ./postgres-candidates-source-scoped-index-v1.sql:/migrations/018-candidates-source-scoped-index.sql:ro
+      - ./postgres-history-deletion-v6.sql:/migrations/032-history-deletion-v6.sql:ro
+      - ./postgres-history-deletion-v7.sql:/migrations/034-history-deletion-v7.sql:ro
+      - ./postgres-partition-readiness-index.sql:/migrations/035-partition-readiness-index.sql:ro
+      - ./postgres-recall-usage-v1.sql:/migrations/036-recall-usage-v1.sql:ro
+      - ./postgres-retention-sweep-index.sql:/migrations/037-retention-sweep-index.sql:ro
+      - ./postgres-sources-search-tsv.sql:/migrations/038-sources-search-tsv.sql:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -93,10 +103,27 @@ services:
       CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID}
       CULVA_SAAS_JWS_SECRET: ${CULVA_SAAS_JWS_SECRET}
       CULVA_EVIDENCE_JWS_SECRET: ${CULVA_EVIDENCE_JWS_SECRET}
+      # EdDSA by default, as on the source compose: receipts and bundles verify
+      # offline against the public key. An empty seed used to leave receipts
+      # unsigned, so it is required (`:?`) and the install fails loudly.
+      CULVA_EVIDENCE_ALG: ${CULVA_EVIDENCE_ALG:-EdDSA}
+      CULVA_EVIDENCE_ACTIVE_KID: ${CULVA_EVIDENCE_ACTIVE_KID:-evidence-local}
+      CULVA_EVIDENCE_ED25519_PRIVATE_KEY: "${CULVA_EVIDENCE_ED25519_PRIVATE_KEY:?run openssl rand -hex 32}"
+      CULVA_PURGE_RECEIPT_ALG: ${CULVA_PURGE_RECEIPT_ALG:-EdDSA}
+      CULVA_PURGE_RECEIPT_SECRET: ${CULVA_PURGE_RECEIPT_SECRET:-${CULVA_EVIDENCE_ED25519_PRIVATE_KEY}}
+      CULVA_PURGE_RECEIPT_KID: ${CULVA_PURGE_RECEIPT_KID:-${CULVA_EVIDENCE_ACTIVE_KID:-evidence-local}}
       CULVA_CONTROL_SYNC_SECRET: ${CULVA_CONTROL_SYNC_SECRET}
       CULVA_GATEWAY_DATA_PLANE_SECRET: ${CULVA_GATEWAY_DATA_PLANE_SECRET}
       CULVA_LOCAL_BASE_URL: http://127.0.0.1:8000
       CULVA_LOCAL_STATE: /data/local.json
+      CULVA_LOCAL_TENANT_ID: ${CULVA_LOCAL_TENANT_ID:-personal}
+      CULVA_LOCAL_BILLING_ACCOUNT_ID: ${CULVA_LOCAL_BILLING_ACCOUNT_ID:-ba_local_personal}
+      CULVA_LOCAL_NAMESPACE_ID: ${CULVA_LOCAL_NAMESPACE_ID:-personal}
+      CULVA_LOCAL_OWNER_ID: ${CULVA_LOCAL_OWNER_ID:-owner}
+      CULVA_EDGE_REQUESTS_PER_MINUTE: ${CULVA_EDGE_REQUESTS_PER_MINUTE:-600}
+      CULVA_LOCAL_REQUESTS_PER_MINUTE: ${CULVA_LOCAL_REQUESTS_PER_MINUTE:-600}
+      CULVA_COLLAB_DIR: /data/collab
+      CULVA_EVENT_SPOOL: /data/events
       CULVA_COMPOSE_FILE: /data/compose.yml
     volumes:
       - ${APP_DATA_DIR}/data/culva:/data
@@ -107,24 +134,74 @@ services:
 
   culva-api:
     image: ghcr.io/culva-dev/culva-personal:0.2.6-personal@sha256:bdbd5b158d515440bebce5d4c9b9b67bb6f947c44550f0d9d1b2ba4bb8b844db
+    # Ceiling against the desktop stack (154-210 MiB per service idle)
+    # with room for a burst; a 4 GB box fails one service soft instead
+    # of OOM-killing the app. Not a Pi measurement yet.
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+        reservations:
+          memory: 128m
     restart: unless-stopped
     environment:
       CULVA_MODE: saas
       CULVA_DEPLOYMENT_PROFILE: local
       CULVA_PLAN_AUTHORITY: local
-      CULVA_MEMORY_MODEL_MODE: local
-      CULVA_MEMORY_SELECTOR_MODE: local
+      CULVA_MEMORY_MODEL_MODE: ${CULVA_MEMORY_MODEL_MODE:-local}
+      # Read only when the mode is openai_compatible: extraction then calls this
+      # OpenAI-compatible route instead of the local rule extractor.
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_EXTRACTION_MODEL: ${OPENAI_EXTRACTION_MODEL:-}
+      CULVA_MEMORY_MODEL_CONTEXT_TOKENS: ${CULVA_MEMORY_MODEL_CONTEXT_TOKENS:-}
+      CULVA_EXTRACTION_TIMEOUT_SECONDS: ${CULVA_EXTRACTION_TIMEOUT_SECONDS:-480}
+      CULVA_EXTRACTION_BATCH_SOURCES: ${CULVA_EXTRACTION_BATCH_SOURCES:-8}
+      CULVA_WORKER_EXTRACTION_CONCURRENCY: ${CULVA_WORKER_EXTRACTION_CONCURRENCY:-4}
+      CULVA_n_CAP: ${CULVA_n_CAP:-8}
+      CULVA_QUOTA_MAX_CONCURRENT_JOBS: ${CULVA_QUOTA_MAX_CONCURRENT_JOBS:-4}
+      CULVA_QUOTA_MAX_QUEUE_DEPTH: ${CULVA_QUOTA_MAX_QUEUE_DEPTH:-100}
+      CULVA_LOCAL_REQUESTS_PER_MINUTE: ${CULVA_LOCAL_REQUESTS_PER_MINUTE:-600}
+      CULVA_MEMORY_SELECTOR_MODE: ${CULVA_MEMORY_SELECTOR_MODE:-local}
+      # Deep recall selector; empty keeps the local rule and fast mode only.
+      CULVA_MEMORY_SELECTOR_BASE_URL: ${CULVA_MEMORY_SELECTOR_BASE_URL:-}
+      CULVA_MEMORY_SELECTOR_API_KEY: ${CULVA_MEMORY_SELECTOR_API_KEY:-}
+      CULVA_MEMORY_SELECTOR_MODEL: ${CULVA_MEMORY_SELECTOR_MODEL:-}
+      CULVA_MEMORY_SELECTOR_TIMEOUT_SECONDS: ${CULVA_MEMORY_SELECTOR_TIMEOUT_SECONDS:-30}
+      CULVA_MEMORY_SELECTOR_MAX_OUTPUT_TOKENS: ${CULVA_MEMORY_SELECTOR_MAX_OUTPUT_TOKENS:-8192}
+      # Recall behaviours the hosted stack runs by default (compose.production.yml).
+      # Kept templated so a local install can measure the same path.
+      CULVA_RECALL_ABSTAIN_FUSED_FLOOR_ENABLED: ${CULVA_RECALL_ABSTAIN_FUSED_FLOOR_ENABLED:-true}
+      CULVA_RECALL_DIRECTIVE_CLAUSE_SUPPORT_ENABLED: ${CULVA_RECALL_DIRECTIVE_CLAUSE_SUPPORT_ENABLED:-true}
+      CULVA_RECALL_ABSENT_TERM_TOLERANCE_ENABLED: ${CULVA_RECALL_ABSENT_TERM_TOLERANCE_ENABLED:-true}
+      CULVA_RECALL_DEEP_SOURCE_BREADTH_ENABLED: ${CULVA_RECALL_DEEP_SOURCE_BREADTH_ENABLED:-true}
+      CULVA_RECALL_DEEP_SOURCE_BREADTH_MIN_SOURCES: ${CULVA_RECALL_DEEP_SOURCE_BREADTH_MIN_SOURCES:-12}
+      CULVA_RECALL_AMBIENT_ASSISTANT_FILTER: ${CULVA_RECALL_AMBIENT_ASSISTANT_FILTER:-true}
+      CULVA_MEMORY_SELECTOR_MAX_CANDIDATES: ${CULVA_MEMORY_SELECTOR_MAX_CANDIDATES:-40}
+      CULVA_MEMORY_RECALL_MAX_ROUNDS: ${CULVA_MEMORY_RECALL_MAX_ROUNDS:-3}
+      CULVA_DEEP_ANSWER_EVIDENCE_LIMIT: ${CULVA_DEEP_ANSWER_EVIDENCE_LIMIT:-4}
+      CULVA_DEEP_ANSWER_EVIDENCE_TENANT_ALLOWLIST: ${CULVA_DEEP_ANSWER_EVIDENCE_TENANT_ALLOWLIST:-${CULVA_LOCAL_TENANT_ID:-personal}}
+      CULVA_DEEP_QUERY_EXPANSION_ENABLED: ${CULVA_DEEP_QUERY_EXPANSION_ENABLED:-false}
       CULVA_PROVIDER_CATALOG_LIVE: "false"
       CULVA_RECALL_MULTISIGNAL_SEMANTIC_ADMISSION_ENABLED: "true"
-      CULVA_RECALL_DIRECTIVE_CLAUSE_SUPPORT_ENABLED: "true"
-      CULVA_RECALL_ABSENT_TERM_TOLERANCE_ENABLED: "true"
       CULVA_RECALL_VECTOR_WITNESS_MIN_SCORE: "0.42"
+      # Let recall offer consolidated observations next to raw notes. Only useful with
+      # consolidation on; inert while the store holds no observations.
+      CULVA_RECALL_OBSERVATION_ARM_ENABLED: ${CULVA_RECALL_OBSERVATION_ARM_ENABLED:-false}
+      CULVA_RECALL_SPAN_INDEX_WRITE_ENABLED: ${CULVA_RECALL_SPAN_INDEX_WRITE_ENABLED:-true}
+      CULVA_RECALL_SPAN_INDEX_ENABLED: ${CULVA_RECALL_SPAN_INDEX_ENABLED:-true}
       CULVA_SAAS_TOKEN_ISSUER: culva-local
       CULVA_SAAS_TOKEN_AUDIENCE: culva-local
       CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID}
       CULVA_SAAS_JWS_SECRET: ${CULVA_SAAS_JWS_SECRET}
       CULVA_EVIDENCE_JWS_KID: evidence-local
       CULVA_EVIDENCE_JWS_SECRET: ${CULVA_EVIDENCE_JWS_SECRET}
+      CULVA_EVIDENCE_ALG: ${CULVA_EVIDENCE_ALG:-EdDSA}
+      CULVA_EVIDENCE_ACTIVE_KID: ${CULVA_EVIDENCE_ACTIVE_KID:-evidence-local}
+      CULVA_EVIDENCE_ED25519_PRIVATE_KEY: "${CULVA_EVIDENCE_ED25519_PRIVATE_KEY:?run openssl rand -hex 32}"
+      CULVA_PURGE_RECEIPT_ALG: ${CULVA_PURGE_RECEIPT_ALG:-EdDSA}
+      CULVA_PURGE_RECEIPT_SECRET: ${CULVA_PURGE_RECEIPT_SECRET:-${CULVA_EVIDENCE_ED25519_PRIVATE_KEY}}
+      CULVA_PURGE_RECEIPT_KID: ${CULVA_PURGE_RECEIPT_KID:-${CULVA_EVIDENCE_ACTIVE_KID:-evidence-local}}
       CULVA_CONTROL_SYNC_SECRET: ${CULVA_CONTROL_SYNC_SECRET}
       CULVA_GATEWAY_DATA_PLANE_SECRET: ${CULVA_GATEWAY_DATA_PLANE_SECRET}
       CULVA_METADATA_DSN: postgresql://culva_api:${CULVA_API_DB_PASSWORD}@postgres:5432/culva
@@ -137,6 +214,13 @@ services:
       CULVA_EMBEDDING_DIMENSIONS: "512"
       CULVA_EMBEDDING_NORMALIZATION: l2
       CULVA_LOCAL_STATE: /data/local.json
+      CULVA_LOCAL_TENANT_ID: ${CULVA_LOCAL_TENANT_ID:-personal}
+      CULVA_LOCAL_BILLING_ACCOUNT_ID: ${CULVA_LOCAL_BILLING_ACCOUNT_ID:-ba_local_personal}
+      CULVA_LOCAL_NAMESPACE_ID: ${CULVA_LOCAL_NAMESPACE_ID:-personal}
+      CULVA_LOCAL_OWNER_ID: ${CULVA_LOCAL_OWNER_ID:-owner}
+      CULVA_EDGE_REQUESTS_PER_MINUTE: ${CULVA_EDGE_REQUESTS_PER_MINUTE:-600}
+      CULVA_COLLAB_DIR: /data/collab
+      CULVA_EVENT_SPOOL: /data/events
     volumes:
       - ${APP_DATA_DIR}/data/culva:/data
     depends_on:
@@ -147,19 +231,44 @@ services:
 
   extraction_worker:
     image: ghcr.io/culva-dev/culva-personal:0.2.6-personal@sha256:bdbd5b158d515440bebce5d4c9b9b67bb6f947c44550f0d9d1b2ba4bb8b844db
+    # Ceiling against the desktop stack (154-210 MiB per service idle)
+    # with room for a burst; a 4 GB box fails one service soft instead
+    # of OOM-killing the app. Not a Pi measurement yet.
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+        reservations:
+          memory: 128m
     restart: unless-stopped
     command: ["python", "-m", "integrations.recall.worker"]
     environment:
       CULVA_MODE: saas
       CULVA_DEPLOYMENT_PROFILE: local
       CULVA_PLAN_AUTHORITY: local
-      CULVA_MEMORY_MODEL_MODE: local
+      CULVA_MEMORY_MODEL_MODE: ${CULVA_MEMORY_MODEL_MODE:-local}
+      CULVA_RECALL_SPAN_INDEX_WRITE_ENABLED: ${CULVA_RECALL_SPAN_INDEX_WRITE_ENABLED:-true}
+      # Read only when the mode is openai_compatible: extraction then calls this
+      # OpenAI-compatible route instead of the local rule extractor.
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_EXTRACTION_MODEL: ${OPENAI_EXTRACTION_MODEL:-}
+      CULVA_MEMORY_MODEL_CONTEXT_TOKENS: ${CULVA_MEMORY_MODEL_CONTEXT_TOKENS:-}
+      CULVA_EXTRACTION_TIMEOUT_SECONDS: ${CULVA_EXTRACTION_TIMEOUT_SECONDS:-480}
+      CULVA_EXTRACTION_BATCH_SOURCES: ${CULVA_EXTRACTION_BATCH_SOURCES:-8}
+      CULVA_WORKER_EXTRACTION_CONCURRENCY: ${CULVA_WORKER_EXTRACTION_CONCURRENCY:-4}
+      CULVA_n_CAP: ${CULVA_n_CAP:-8}
+      CULVA_QUOTA_MAX_CONCURRENT_JOBS: ${CULVA_QUOTA_MAX_CONCURRENT_JOBS:-4}
+      CULVA_QUOTA_MAX_QUEUE_DEPTH: ${CULVA_QUOTA_MAX_QUEUE_DEPTH:-100}
       CULVA_SAAS_TOKEN_ISSUER: culva-local
       CULVA_SAAS_TOKEN_AUDIENCE: culva-local
       CULVA_EVIDENCE_JWS_KID: evidence-local
       CULVA_SAAS_JWS_KID: ${CULVA_SAAS_JWS_KID}
       CULVA_SAAS_JWS_SECRET: ${CULVA_SAAS_JWS_SECRET}
       CULVA_EVIDENCE_JWS_SECRET: ${CULVA_EVIDENCE_JWS_SECRET}
+      CULVA_EVIDENCE_ALG: ${CULVA_EVIDENCE_ALG:-EdDSA}
+      CULVA_EVIDENCE_ACTIVE_KID: ${CULVA_EVIDENCE_ACTIVE_KID:-evidence-local}
+      CULVA_EVIDENCE_ED25519_PRIVATE_KEY: "${CULVA_EVIDENCE_ED25519_PRIVATE_KEY:?run openssl rand -hex 32}"
       CULVA_METADATA_DSN: postgresql://culva_recall_worker:${CULVA_WORKER_DB_PASSWORD}@postgres:5432/culva
       CULVA_CORE_LISTEN_DSN: postgresql://culva_recall_worker:${CULVA_WORKER_DB_PASSWORD}@postgres:5432/culva
       CULVA_VECTOR_BACKEND: pgvector
@@ -168,6 +277,11 @@ services:
       CULVA_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
       CULVA_EMBEDDING_DIMENSIONS: "512"
       CULVA_EMBEDDING_NORMALIZATION: l2
+      # Background consolidation ("dreaming"): merge recurring notes into evolving
+      # observations so recall stops returning the same fact once per session.
+      # "local" is the deterministic, zero-LLM consolidator. Off by default: on the
+      # five-task grid it cost 44% more tokens at the same success rate.
+      CULVA_MEMORY_CONSOLIDATION_MODE: ${CULVA_MEMORY_CONSOLIDATION_MODE:-off}
       CULVA_WORKER_HEARTBEAT_FILE: /tmp/culva-worker-heartbeat.json
     depends_on:
       postgres_migrate:
@@ -177,6 +291,15 @@ services:
 
   embedding:
     image: ghcr.io/culva-dev/culva-personal-embed:0.2.6-personal@sha256:3617b436830733b75c51c5e2050d8ce7f956a948897c55cc29121c333f38b6ef
+    # Ceiling against the desktop stack (154-210 MiB per service idle)
+    # with room for a burst; a 4 GB box fails one service soft instead
+    # of OOM-killing the app. Not a Pi measurement yet.
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+        reservations:
+          memory: 128m
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
