@@ -12,7 +12,26 @@ envelope=$(mktemp)
 trap 'rm -f "$envelope"' EXIT
 culva() { bin/culva-local "$@"; }
 indent() { sed 's/^/   /'; }
-brief() { python3 demo/brief.py; }
+brief() {
+  docker compose --env-file "$CULVA_DATA_DIR/.env.personal" exec -T saas_api python -c '
+import json, sys
+raw = sys.stdin.read()
+try:
+    doc = json.loads(raw)
+except Exception:
+    print(raw.strip())
+    raise SystemExit
+decision = doc.get("evidence_decision") or {}
+print("gate_reason:", decision.get("reason") or doc.get("gate_reason"))
+source = (doc.get("evidence_source_ids") or [doc.get("source_id")] or [""])[0]
+print("source_id:", source or "-")
+texts = doc.get("evidence_texts") or []
+if texts:
+    print("text:", texts[0].strip().splitlines()[0][:120])
+else:
+    print("injected: 0 items")
+'
+}
 
 start=$(date +%s%N)
 culva remember "Retry cap is 3; upstream 502s spike under load." --topic ops \
@@ -48,7 +67,19 @@ done
 culva artifact "$case_id" "answer came from $source_id" --partition "$P" >/dev/null 2>&1
 culva case-envelope "$case_id" --version 1 > "$envelope" 2>/dev/null
 
-python3 demo/seal.py "$envelope"
+docker compose --env-file "$CULVA_DATA_DIR/.env.personal" exec -T saas_api python -c '
+import hashlib, json, sys
+document = json.loads(sys.stdin.read())
+stored = document.pop("envelope_sha256", "")
+def digest(value):
+    body = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(body.encode()).hexdigest()
+print("   case:", document["case_id"], "version:", document["state_version"])
+print("   seal:", stored[:16] + "…")
+print("   verifies offline:", digest(document) == stored)
+document["owner"] = "someone-else"
+print("   one changed character breaks it:", digest(document) != stored)
+' < "$envelope"
 
 echo
 echo "1 answer with its source, 2 honest refusals, 1 sealed handoff. All local."
