@@ -24,7 +24,7 @@ case "${1:-}" in
     for arg in "$@"; do
       [ "$arg" = "--no-bearer" ] && show_key=0
     done
-    mkdir -p "$CULVA_DATA_DIR"
+    mkdir -p "$CULVA_DATA_DIR" "$CULVA_DATA_DIR/collab" "$CULVA_DATA_DIR/events"
     if [ ! -f "$CULVA_DATA_DIR/.env.personal" ]; then
       umask 077
       {
@@ -52,7 +52,10 @@ case "${1:-}" in
     [ "$show_key" = 1 ] && [ -n "$token" ] && echo "key: $token"
     echo "next: bin/culva-local up"
     ;;
-  up) "${COMPOSE[@]}" up -d ;;
+  up)
+    mkdir -p "$CULVA_DATA_DIR/collab" "$CULVA_DATA_DIR/events"
+    "${COMPOSE[@]}" up -d
+    ;;
   down) "${COMPOSE[@]}" down ;;
   mcp) "${COMPOSE[@]}" exec -T -u "$(id -u):$(id -g)" -e CULVA_LOCAL_STATE saas_api python -m integrations.mcp.personal_stdio ;;
   endpoint)
