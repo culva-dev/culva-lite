@@ -32,8 +32,12 @@ case "${1:-}" in
     shift
     run_cli init "$@"
     # Print the one credential the operator needs, once. It is the same token
-    # `endpoint` reports later; it also stays in ./data/local.json.
-    token=$(sed -n 's/.*"internal_token": *"\([^"]*\)".*/\1/p' "$CULVA_DATA_DIR/local.json" | head -n1)
+    # `endpoint` reports later; it also stays in the state file under /data.
+    token=""
+    state_file="$CULVA_DATA_DIR/$(basename "$CULVA_LOCAL_STATE")"
+    if [ -f "$state_file" ]; then
+      token=$(sed -n 's/.*"internal_token": *"\([^"]*\)".*/\1/p' "$state_file" | head -n1)
+    fi
     echo "endpoint: http://127.0.0.1:${CULVA_PORT:-8790}"
     [ -n "$token" ] && echo "key: $token"
     echo "next: bin/culva-local up"

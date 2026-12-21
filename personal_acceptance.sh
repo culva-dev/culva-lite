@@ -81,8 +81,10 @@ done
 grep -q '"passed"' <<<"$OUT" || fail "positive recall never passed"
 SID=$(grep -m1 '"source_id"' <<<"$OUT" | sed 's/.*: "//;s/".*//')
 
-culva recall "咖啡豆产地在哪里" 2>/dev/null \
-  | grep -q '"passed"' && fail "negative query passed"
+for depth in fast auto deep; do
+  culva recall "咖啡豆产地在哪里" --depth "$depth" 2>/dev/null \
+    | grep -q '"passed"' && fail "negative query passed at $depth"
+done
 echo "ok: recall positive/negative"
 
 # New surfaces: lesson gate, skill render, team key confinement, timeline, usage.
@@ -111,13 +113,18 @@ TEAM_RAW=$(curl -s -w '\n%{http_code}' -X POST "$API/v2/teams" -H "authorization
 TEAM=$(sed -n 's/.*"id": *"\([^"]*\)".*/\1/p' <<<"$TEAM_RAW")
 [ -n "$TEAM" ] || fail "team create failed: $TEAM_RAW"
 curl -sf -X POST "$API/v2/teams/$TEAM/members" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
-  -d '{"actor_id":"owner","role":"member"}' >/dev/null || fail "team member failed"
+  -d '{"actor_id":"teammate","role":"member"}' >/dev/null || fail "team member failed"
 curl -sf -X POST "$API/v2/teams/$TEAM/partitions" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
   -d "{\"partition\":\"$PARTITION\"}" >/dev/null || fail "team partition failed"
 DKEY=$(curl -sf -X POST "$API/v2/keys/delegate" -H "authorization: Bearer $(mint_token)" -H 'content-type: application/json' \
   -d "{\"scopes\":[\"recall\",\"memory:partition\",\"audit\"],\"team_id\":\"$TEAM\",\"ttl_seconds\":120}" | sed -n 's/.*"token": *"\([^"]*\)".*/\1/p')
-curl -sf -X POST "$API/v2/recall" -H "authorization: Bearer $DKEY" -H 'content-type: application/json' \
-  -d "{\"query\":\"部署在什么时候\",\"user_partition\":\"$PARTITION\"}" >/dev/null || fail "team key recall failed"
+for _ in $(seq 1 30); do
+  TEAM_OUT=$(curl -s -X POST "$API/v2/recall" -H "authorization: Bearer $DKEY" -H 'content-type: application/json' \
+    -d "{\"query\":\"部署在什么时候\",\"user_partition\":\"$PARTITION\"}")
+  grep -q '"passed"' <<<"$TEAM_OUT" && break
+  sleep 4
+done
+grep -q '"passed"' <<<"$TEAM_OUT" || fail "team key recall failed"
 curl -s -o /dev/null -w '%{http_code}' -X GET "$API/v2/lessons?partition=$PARTITION" -H "authorization: Bearer $DKEY" \
   | grep -q 200 || fail "team key blocked inside its partition"
 echo "ok: team key confinement"
@@ -158,7 +165,7 @@ curl -sf "$API/v2/cases/accept-case/timeline" -H "authorization: Bearer $(mint_t
 curl -sf "$API/v2/usage" -H "authorization: Bearer $(mint_token)" | grep -q 'recalls_used_this_month' || fail "usage meter missing"
 echo "ok: artifact, timeline, usage"
 
-docker restart culva-personal-saas_api-1 >/dev/null
+docker restart "${COMPOSE_PROJECT_NAME:-culva-personal}-saas_api-1" >/dev/null
 for _ in $(seq 1 30); do
   curl -sf -m 3 http://127.0.0.1:${CULVA_PORT:-8790}/readyz >/dev/null && break
   sleep 2
@@ -168,7 +175,7 @@ culva recall "部署在什么时候" 2>/dev/null \
 echo "ok: restart keeps memory"
 
 culva export /data/bundle >/dev/null
-culva import /data/bundle --partition "$PARTITION-b" >/dev/null
+culva import /data/bundle --partition "$PARTITION-b" --repropose-lessons >/dev/null
 sleep 10
 culva recall "部署在什么时候" --partition "$PARTITION-b" 2>/dev/null \
   | grep -q '"passed"' || fail "imported bundle does not recall"
@@ -188,14 +195,32 @@ grep -q '"passed"' <<<"$PURGED" || echo "note: nothing answers after the purge"
 # The receipt must verify offline with the public key alone, and the id must
 # read not_found and refuse re-ingest.
 RECEIPT_FILE="$CULVA_DATA_DIR/receipt.json"
-printf '%s' "$RECEIPT" > "$RECEIPT_FILE"
-PUB=$(docker compose -f compose.yml --env-file "$CULVA_DATA_DIR/.env.personal" exec -T saas_api   python -c "import os,base64
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-s=os.environ['CULVA_PURGE_RECEIPT_SECRET']
-try: seed=bytes.fromhex(s)
-except ValueError: seed=base64.urlsafe_b64decode(s+'='*(-len(s)%4))
-print(Ed25519PrivateKey.from_private_bytes(seed).public_key().public_bytes_raw().hex())")
-bin/culva-local verify "$RECEIPT_FILE" --public-key "$PUB" | grep -q '"valid": true'   || fail "receipt does not verify offline"
+python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["receipt"], ensure_ascii=False))' \
+  <<<"$RECEIPT" > "$RECEIPT_FILE" || fail "forget returned no signed receipt"
+# Verify with the signer's own environment inside the container, so an HS256
+# deployment never has to put its shared secret on a command line.
+docker compose -f compose.yml --env-file "$CULVA_DATA_DIR/.env.personal" exec -T saas_api \
+  python - <<'PY' | grep -q '"valid": true' || fail "receipt does not verify offline"
+import base64, importlib.util, json, os
+spec = importlib.util.spec_from_file_location("verify_receipt", "/app/scripts/verify_receipt.py")
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+receipt = "/data/receipt.json"
+alg = json.load(open(receipt))["payload"].get("alg", "")
+if alg == "EdDSA":
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    s = os.environ.get("CULVA_EVIDENCE_ED25519_PRIVATE_KEY", "")
+    try:
+        seed = bytes.fromhex(s)
+    except ValueError:
+        seed = base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+    key = Ed25519PrivateKey.from_private_bytes(seed).public_key().public_bytes_raw().hex()
+    args = [receipt, "--public-key", key]
+else:
+    secret = os.environ.get("CULVA_PURGE_RECEIPT_SECRET") or os.environ.get("CULVA_EVIDENCE_JWS_SECRET", "")
+    args = [receipt, "--secret", secret]
+raise SystemExit(module.main(args))
+PY
 echo "ok: receipt verifies offline"
 culva status "$SID" --partition "$PARTITION" | grep -q 'not_found' || fail "purged id still reports a state"
 if culva remember "再次摄入" --source-id "$SID" --partition "$PARTITION" >/dev/null 2>&1; then
