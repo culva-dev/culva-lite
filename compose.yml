@@ -1,7 +1,7 @@
 # Direct-install compose. No build: every service pulls a published image.
 #
-#   CULVA_IMAGE=ghcr.io/culva-dev/culva-personal:0.2.3-personal
-#   CULVA_EMBED_IMAGE=ghcr.io/culva-dev/culva-personal-embed:0.2.3-personal
+#   CULVA_IMAGE=ghcr.io/culva-dev/culva-personal:0.2.4-personal
+#   CULVA_EMBED_IMAGE=ghcr.io/culva-dev/culva-personal-embed:0.2.4-personal
 #
 # The defaults below pin the release tag and its digest. Override both only
 # together, and pin the digest again if you point at another release.
@@ -87,7 +87,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.3-personal@sha256:325f934ba711d39392683cdd349971e9161a395aa42bfdd3be56e6771c342b27}
+    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.4-personal@sha256:b7cd1aa1301dc369fd8da1d4200168bffcfb4f2dd4bf4b8b1a72b862af871fa0}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -103,7 +103,7 @@ services:
       retries: 10
 
   saas_api:
-    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.3-personal@sha256:581ee5e26bace45b3ecc121d9546455b5b3af8676e19d5ff10458ec69799fe8f}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.4-personal@sha256:fbf4123a79a6e8c63b53e38873122659f51ed984bc282df703749206897e8d24}
     ports:
       - "127.0.0.1:${CULVA_PORT:-8790}:8000"
     volumes:
@@ -208,7 +208,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.3-personal@sha256:581ee5e26bace45b3ecc121d9546455b5b3af8676e19d5ff10458ec69799fe8f}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.4-personal@sha256:fbf4123a79a6e8c63b53e38873122659f51ed984bc282df703749206897e8d24}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]

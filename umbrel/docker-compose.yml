@@ -81,7 +81,7 @@ services:
         condition: service_healthy
 
   culva_init:
-    image: ghcr.io/culva-dev/culva-personal:0.2.3-personal@sha256:581ee5e26bace45b3ecc121d9546455b5b3af8676e19d5ff10458ec69799fe8f
+    image: ghcr.io/culva-dev/culva-personal:0.2.4-personal@sha256:fbf4123a79a6e8c63b53e38873122659f51ed984bc282df703749206897e8d24
     restart: "no"
     entrypoint: []
     command: ["python", "-m", "integrations.personal.cli", "init"]
@@ -106,7 +106,7 @@ services:
         condition: service_completed_successfully
 
   culva-api:
-    image: ghcr.io/culva-dev/culva-personal:0.2.3-personal@sha256:581ee5e26bace45b3ecc121d9546455b5b3af8676e19d5ff10458ec69799fe8f
+    image: ghcr.io/culva-dev/culva-personal:0.2.4-personal@sha256:fbf4123a79a6e8c63b53e38873122659f51ed984bc282df703749206897e8d24
     restart: unless-stopped
     environment:
       CULVA_MODE: saas
@@ -146,7 +146,7 @@ services:
         condition: service_healthy
 
   extraction_worker:
-    image: ghcr.io/culva-dev/culva-personal:0.2.3-personal@sha256:581ee5e26bace45b3ecc121d9546455b5b3af8676e19d5ff10458ec69799fe8f
+    image: ghcr.io/culva-dev/culva-personal:0.2.4-personal@sha256:fbf4123a79a6e8c63b53e38873122659f51ed984bc282df703749206897e8d24
     restart: unless-stopped
     command: ["python", "-m", "integrations.recall.worker"]
     environment:
@@ -176,7 +176,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ghcr.io/culva-dev/culva-personal-embed:0.2.3-personal@sha256:325f934ba711d39392683cdd349971e9161a395aa42bfdd3be56e6771c342b27
+    image: ghcr.io/culva-dev/culva-personal-embed:0.2.4-personal@sha256:b7cd1aa1301dc369fd8da1d4200168bffcfb4f2dd4bf4b8b1a72b862af871fa0
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
