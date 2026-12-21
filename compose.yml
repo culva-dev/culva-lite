@@ -108,6 +108,8 @@ services:
       - "127.0.0.1:${CULVA_PORT:-8790}:8000"
     volumes:
       - ${CULVA_DATA_DIR:-./data}:/data
+      - ${CULVA_DATA_DIR:-./data}/collab:/app/collab
+      - ${CULVA_DATA_DIR:-./data}/events:/app/events
       - ./compose.yml:/data/compose.yml:ro
     restart: unless-stopped
     environment:
@@ -194,6 +196,8 @@ services:
       CULVA_EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
       CULVA_EMBEDDING_DIMENSIONS: "512"
       CULVA_EMBEDDING_NORMALIZATION: l2
+      CULVA_COLLAB_DIR: /app/collab
+      CULVA_EVENT_SPOOL: /app/events
     depends_on:
       postgres_migrate:
         condition: service_completed_successfully
