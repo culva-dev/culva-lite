@@ -9,6 +9,11 @@ export CULVA_LOCAL_STATE="${CULVA_LOCAL_STATE:-/data/local.json}"
 export CULVA_LOCAL_BASE_URL="${CULVA_LOCAL_BASE_URL:-http://127.0.0.1:8000}"
 export CULVA_UID="$(id -u)"
 export CULVA_GID="$(id -g)"
+# Existing installs predate the EdDSA receipt default; add the generated seed
+# once so the Compose required-variable check passes without changing keys.
+if [ -f "$CULVA_DATA_DIR/.env.personal" ] && ! grep -q '^CULVA_EVIDENCE_ED25519_PRIVATE_KEY=' "$CULVA_DATA_DIR/.env.personal"; then
+  printf 'CULVA_EVIDENCE_ED25519_PRIVATE_KEY=%s\n' "$(openssl rand -hex 32)" >> "$CULVA_DATA_DIR/.env.personal"
+fi
 COMPOSE=(docker compose --env-file "$CULVA_DATA_DIR/.env.personal")
 cli() { "${COMPOSE[@]}" exec -T -u "$(id -u):$(id -g)" -e CULVA_COMPOSE_FILE -e CULVA_LOCAL_STATE -e CULVA_LOCAL_BASE_URL saas_api python -m integrations.personal.cli "$@"; }
 run_cli() { "${COMPOSE[@]}" run --rm --no-deps -u "$(id -u):$(id -g)" -e CULVA_COMPOSE_FILE -e CULVA_LOCAL_STATE -e CULVA_LOCAL_BASE_URL saas_api python -m integrations.personal.cli "$@"; }
@@ -24,6 +29,7 @@ case "${1:-}" in
                  CULVA_CONTROL_SYNC_SECRET CULVA_GATEWAY_DATA_PLANE_SECRET; do
           echo "$k=$(openssl rand -hex 24)"
         done
+        echo "CULVA_EVIDENCE_ED25519_PRIVATE_KEY=$(openssl rand -hex 32)"
         echo "CULVA_SAAS_JWS_KID=local-$(openssl rand -hex 4)"
         echo "CULVA_SAAS_JWS_SECRET=$(openssl rand -hex 24)"
       } > "$CULVA_DATA_DIR/.env.personal"
