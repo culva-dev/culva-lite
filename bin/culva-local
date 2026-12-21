@@ -11,8 +11,18 @@ export CULVA_UID="$(id -u)"
 export CULVA_GID="$(id -g)"
 # Existing installs predate the EdDSA receipt default; add the generated seed
 # once so the Compose required-variable check passes without changing keys.
-if [ -f "$CULVA_DATA_DIR/.env.personal" ] && ! grep -q '^CULVA_EVIDENCE_ED25519_PRIVATE_KEY=' "$CULVA_DATA_DIR/.env.personal"; then
-  printf 'CULVA_EVIDENCE_ED25519_PRIVATE_KEY=%s\n' "$(openssl rand -hex 32)" >> "$CULVA_DATA_DIR/.env.personal"
+if [ -f "$CULVA_DATA_DIR/.env.personal" ]; then
+  seed=$(sed -n 's/^CULVA_EVIDENCE_ED25519_PRIVATE_KEY=//p' "$CULVA_DATA_DIR/.env.personal" | tail -n1)
+  if [ -z "$seed" ]; then
+    if grep -q '^CULVA_EVIDENCE_ED25519_PRIVATE_KEY=' "$CULVA_DATA_DIR/.env.personal"; then
+      echo "culva: CULVA_EVIDENCE_ED25519_PRIVATE_KEY is empty; set a 64-hex seed or remove the line" >&2
+      exit 1
+    fi
+    printf 'CULVA_EVIDENCE_ED25519_PRIVATE_KEY=%s\n' "$(openssl rand -hex 32)" >> "$CULVA_DATA_DIR/.env.personal"
+  elif ! printf '%s\n' "$seed" | grep -Eq '^[0-9a-fA-F]{64}$'; then
+    echo "culva: CULVA_EVIDENCE_ED25519_PRIVATE_KEY must be 64 hex characters" >&2
+    exit 1
+  fi
 fi
 COMPOSE=(docker compose --env-file "$CULVA_DATA_DIR/.env.personal")
 host_port() {
