@@ -68,6 +68,22 @@ pass without duplicating.
 3. Pull the new images, then `bin/culva-local up`.
 4. Run `bin/culva-local doctor` and one known `recall`.
 
+If the old API container was created before the collaboration and event
+spools moved to bind mounts, stop it without removing it and copy its files
+into the data directory first; otherwise the new mounts hide the container
+layer files:
+
+```bash
+docker compose stop saas_api
+docker cp <old-api-container>:/app/collab/. data/collab/
+docker cp <old-api-container>:/app/events/. data/events/
+bin/culva-local up
+```
+
+`bin/culva-local` also appends a generated `CULVA_EVIDENCE_ED25519_PRIVATE_KEY`
+to an older `.env.personal` once. If you run `docker compose` directly, add
+that 64-hex value yourself before starting the new Compose file.
+
 To pin a version, set `CULVA_IMAGE` and `CULVA_EMBED_IMAGE` to the released
 `tag@sha256` pair.
 
