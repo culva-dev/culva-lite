@@ -13,7 +13,7 @@
     {
       "registryType": "oci",
       "registry": "https://ghcr.io",
-      "identifier": "ghcr.io/culva-dev/culva-personal:0.2.4-personal",
+      "identifier": "ghcr.io/culva-dev/culva-personal:0.2.5-personal",
       "transport": {
         "type": "streamable-http",
         "url": "http://127.0.0.1:8790/mcp"
