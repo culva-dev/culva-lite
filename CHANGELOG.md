@@ -6,6 +6,7 @@
 
 ## Unreleased
 
+- fixed: the direct and Umbrel Compose files now forward the multi-premise, span-heading and gateway recall timeout settings used by the source Compose file
 - fixed: the Umbrel package now matches the source/image templates: collaboration and event spools live under `/data/collab` and `/data/events`, local identity and EdDSA receipt defaults are forwarded, recall/extraction/selector settings are configurable, and per-service memory ceilings are restored
 - fixed: the direct-install Compose file now persists the collaboration and event spools on bind mounts (`CULVA_DATA_DIR/collab` and `CULVA_DATA_DIR/events`) instead of the container layer, so `culva snapshot` can include them and recreating the API container no longer drops team or event files; it also forwards the configured local tenant, namespace, owner and billing account, defaults to EdDSA evidence/purge receipts from the generated seed, and exposes the recall tuning flags used by the source/image Compose files
 - memory now evolves: a background pass folds recurring notes into bounded
