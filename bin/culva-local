@@ -77,6 +77,11 @@ case "${1:-}" in
     "${COMPOSE[@]}" exec -T -u "$(id -u):$(id -g)" saas_api \
       python /app/scripts/verify_receipt.py "/data/$rel" "$@"
     ;;
+  doctor)
+    services=$("${COMPOSE[@]}" ps --all --format '{{.Service}} {{.State}} {{.ExitCode}} {{.Health}}')
+    "${COMPOSE[@]}" exec -T -u "$(id -u):$(id -g)" -e CULVA_LOCAL_STATE -e CULVA_LOCAL_BASE_URL \
+      -e CULVA_DOCTOR_SERVICES="$services" saas_api python -m integrations.personal.cli doctor
+    ;;
   destroy)
     yes=""
     [ "${2:-}" = "--yes" ] && yes=1
