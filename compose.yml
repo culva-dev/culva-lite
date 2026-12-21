@@ -1,7 +1,7 @@
 # Direct-install compose. No build: every service pulls a published image.
 #
-#   CULVA_IMAGE=ghcr.io/culva-dev/culva-personal:0.2.1-personal
-#   CULVA_EMBED_IMAGE=ghcr.io/culva-dev/culva-personal-embed:0.2.1-personal
+#   CULVA_IMAGE=ghcr.io/culva-dev/culva-personal:0.2.2-personal
+#   CULVA_EMBED_IMAGE=ghcr.io/culva-dev/culva-personal-embed:0.2.2-personal
 #
 # The defaults below pin the release tag and its digest. Override both only
 # together, and pin the digest again if you point at another release.
@@ -87,7 +87,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.1-personal@sha256:a2a635d544a7b282ce8b4865758a7fb5bcabc0cc793a43973bcaa5820a04f5a0}
+    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.2-personal@sha256:2019d69065c14ca3eaef8971c19d769dde48c014d331921a174ef9d2970e4d02}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -103,7 +103,7 @@ services:
       retries: 10
 
   saas_api:
-    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.1-personal@sha256:1c456ce21460bfe4c0dfe0649aa31c9e9d798a2f5f2bd456efbc614f8306a9c7}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.2-personal@sha256:c6e2f7c4fe25b858b140cc18d1940c66ab5a66c783e14ec4f9a00465a4887674}
     ports:
       - "127.0.0.1:${CULVA_PORT:-8790}:8000"
     volumes:
@@ -176,11 +176,12 @@ services:
       CULVA_SAAS_JWS_SECRET: ${CULVA_SAAS_JWS_SECRET:?generate it}
       CULVA_EVIDENCE_JWS_KID: evidence-local
       CULVA_EVIDENCE_JWS_SECRET: ${CULVA_EVIDENCE_JWS_SECRET:?generate it}
-      # EdDSA purge receipts verify with a public key; HS256 falls back to the
-      # evidence secret when these are empty.
+      # HS256 receipts sign with the evidence secret unless a dedicated key is
+      # configured. Empty values here would disable signing: the API treats an
+      # explicitly empty CULVA_PURGE_RECEIPT_SECRET as "unsigned".
       CULVA_PURGE_RECEIPT_ALG: ${CULVA_PURGE_RECEIPT_ALG:-HS256}
-      CULVA_PURGE_RECEIPT_SECRET: ${CULVA_PURGE_RECEIPT_SECRET:-}
-      CULVA_PURGE_RECEIPT_KID: ${CULVA_PURGE_RECEIPT_KID:-}
+      CULVA_PURGE_RECEIPT_SECRET: ${CULVA_PURGE_RECEIPT_SECRET:-${CULVA_EVIDENCE_JWS_SECRET}}
+      CULVA_PURGE_RECEIPT_KID: ${CULVA_PURGE_RECEIPT_KID:-evidence-local}
       CULVA_CONTROL_SYNC_SECRET: ${CULVA_CONTROL_SYNC_SECRET:?generate it}
       CULVA_GATEWAY_DATA_PLANE_SECRET: ${CULVA_GATEWAY_DATA_PLANE_SECRET:?generate it}
       CULVA_METADATA_DSN: postgresql://culva_api:${CULVA_API_DB_PASSWORD}@postgres:5432/culva
@@ -206,7 +207,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.1-personal@sha256:1c456ce21460bfe4c0dfe0649aa31c9e9d798a2f5f2bd456efbc614f8306a9c7}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.2-personal@sha256:c6e2f7c4fe25b858b140cc18d1940c66ab5a66c783e14ec4f9a00465a4887674}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]

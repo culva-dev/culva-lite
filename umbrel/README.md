@@ -7,7 +7,7 @@ against the root copies is enough to spot drift).
 
 Before submitting:
 
-1. ~~Publish multi-arch images and pin them by digest~~ — the `0.2.1-personal`
+1. ~~Publish multi-arch images and pin them by digest~~ — the `0.2.2-personal`
    tags are in place; append both published digests together at release.
 2. Measure peak RSS on a 4 GB Pi. There is no memory cap yet: if it OOMs, add
    `deploy.resources.limits.memory` (with a matching `reservations.memory`
