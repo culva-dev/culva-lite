@@ -185,5 +185,22 @@ PURGED=$(culva recall "部署在什么时候" 2>/dev/null || true)
 grep -q "\"source_id\": \"$SID\"" <<<"$PURGED" && fail "purged source still answers"
 # Another record still answering is incidental; the purged id is the invariant.
 grep -q '"passed"' <<<"$PURGED" || echo "note: nothing answers after the purge"
+# The receipt must verify offline with the public key alone, and the id must
+# read not_found and refuse re-ingest.
+RECEIPT_FILE="$CULVA_DATA_DIR/receipt.json"
+printf '%s' "$RECEIPT" > "$RECEIPT_FILE"
+PUB=$(docker compose -f compose.yml --env-file "$CULVA_DATA_DIR/.env.personal" exec -T saas_api   python -c "import os,base64
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+s=os.environ['CULVA_PURGE_RECEIPT_SECRET']
+try: seed=bytes.fromhex(s)
+except ValueError: seed=base64.urlsafe_b64decode(s+'='*(-len(s)%4))
+print(Ed25519PrivateKey.from_private_bytes(seed).public_key().public_bytes_raw().hex())")
+bin/culva-local verify "$RECEIPT_FILE" --public-key "$PUB" | grep -q '"valid": true'   || fail "receipt does not verify offline"
+echo "ok: receipt verifies offline"
+culva status "$SID" --partition "$PARTITION" | grep -q 'not_found' || fail "purged id still reports a state"
+if culva remember "再次摄入" --source-id "$SID" --partition "$PARTITION" >/dev/null 2>&1; then
+  fail "re-ingest of a purged id was accepted"
+fi
+echo "ok: status converged, re-ingest refused"
 echo "ok: purge"
 echo "ACCEPTANCE PASSED"

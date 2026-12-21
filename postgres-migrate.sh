@@ -229,6 +229,21 @@ if (( migration_cases < 1 )); then
   psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
     -f /migrations/024-cases-v1.sql
 fi
+if (( migration_cases < 2 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/039-cases-v2.sql
+fi
+
+migration_artifact_audit="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
+  "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'artifact_audit'), '0') end")"
+if [[ ! "$migration_artifact_audit" =~ ^[0-9]+$ ]]; then
+  echo "invalid artifact_audit schema version: $migration_artifact_audit" >&2
+  exit 1
+fi
+if (( migration_artifact_audit < 1 )); then
+  psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /migrations/040-artifact-audit-v1.sql
+fi
 
 migration_projections="$(psql --set=ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atqc \
   "select case when to_regclass('public.culva_schema_versions') is null then '0' else coalesce((select version::text from culva_schema_versions where component = 'candidate_read_projection'), '0') end")"

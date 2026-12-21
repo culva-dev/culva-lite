@@ -1,7 +1,7 @@
 # Direct-install compose. No build: every service pulls a published image.
 #
-#   CULVA_IMAGE=ghcr.io/culva-dev/culva-personal:0.2.0-personal
-#   CULVA_EMBED_IMAGE=ghcr.io/culva-dev/culva-personal-embed:0.2.0-personal
+#   CULVA_IMAGE=ghcr.io/culva-dev/culva-personal:0.2.1-personal
+#   CULVA_EMBED_IMAGE=ghcr.io/culva-dev/culva-personal-embed:0.2.1-personal
 #
 # The defaults below pin the release tag and its digest. Override both only
 # together, and pin the digest again if you point at another release.
@@ -71,6 +71,8 @@ services:
       - ./postgres-context-artifacts-v1.sql:/migrations/033-context-artifacts-v1.sql:ro
       - ./postgres-vector-externalization-v1.sql:/migrations/022-vector-externalization.sql:ro
       - ./postgres-cases-v1.sql:/migrations/024-cases-v1.sql:ro
+      - ./postgres-cases-v2.sql:/migrations/039-cases-v2.sql:ro
+      - ./postgres-artifact-audit-v1.sql:/migrations/040-artifact-audit-v1.sql:ro
       - ./postgres-candidate-projections-v1.sql:/migrations/023-candidate-projections-v1.sql:ro
       - ./postgres-recall-usage-v1.sql:/migrations/036-recall-usage-v1.sql:ro
       - ./postgres-consolidation-v6.sql:/migrations/020-consolidation-v6.sql:ro
@@ -85,7 +87,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.0-personal@sha256:1e111ab6bc0cd450b1512d0d5d0a57e4bfc334a0fbc29f14d15844285c839400}
+    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.1-personal@sha256:edf3219409ddbaef690f6c6338df40199cd00ca7a054b545542076b4a4f5e8de}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -101,7 +103,7 @@ services:
       retries: 10
 
   saas_api:
-    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.0-personal@sha256:9cbebc87f3647ce37dd77abf9c3719b3ef2937ec947fac399a6216d51d0cac43}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.1-personal@sha256:2247f51ea5ea1e89705f0882b23f30b109183c31e020f53e864e38356e2b0da5}
     ports:
       - "127.0.0.1:${CULVA_PORT:-8790}:8000"
     volumes:
@@ -131,13 +133,14 @@ services:
       CULVA_MEMORY_SELECTOR_MAX_OUTPUT_TOKENS: ${CULVA_MEMORY_SELECTOR_MAX_OUTPUT_TOKENS:-8192}
       # Recall behaviours the hosted stack runs by default.
       CULVA_RECALL_ABSTAIN_FUSED_FLOOR_ENABLED: ${CULVA_RECALL_ABSTAIN_FUSED_FLOOR_ENABLED:-true}
+      CULVA_RECALL_DIRECTIVE_CLAUSE_SUPPORT_ENABLED: ${CULVA_RECALL_DIRECTIVE_CLAUSE_SUPPORT_ENABLED:-true}
       CULVA_RECALL_DEEP_SOURCE_BREADTH_ENABLED: ${CULVA_RECALL_DEEP_SOURCE_BREADTH_ENABLED:-true}
       CULVA_RECALL_DEEP_SOURCE_BREADTH_MIN_SOURCES: ${CULVA_RECALL_DEEP_SOURCE_BREADTH_MIN_SOURCES:-12}
       CULVA_RECALL_AMBIENT_ASSISTANT_FILTER: ${CULVA_RECALL_AMBIENT_ASSISTANT_FILTER:-true}
       CULVA_MEMORY_SELECTOR_MAX_CANDIDATES: ${CULVA_MEMORY_SELECTOR_MAX_CANDIDATES:-40}
       CULVA_MEMORY_RECALL_MAX_ROUNDS: ${CULVA_MEMORY_RECALL_MAX_ROUNDS:-3}
       CULVA_DEEP_ANSWER_EVIDENCE_LIMIT: ${CULVA_DEEP_ANSWER_EVIDENCE_LIMIT:-4}
-      CULVA_DEEP_ANSWER_EVIDENCE_TENANT_ALLOWLIST: ${CULVA_DEEP_ANSWER_EVIDENCE_TENANT_ALLOWLIST:-}
+      CULVA_DEEP_ANSWER_EVIDENCE_TENANT_ALLOWLIST: ${CULVA_DEEP_ANSWER_EVIDENCE_TENANT_ALLOWLIST:-${CULVA_LOCAL_TENANT_ID:-personal}}
       CULVA_DEEP_QUERY_EXPANSION_ENABLED: ${CULVA_DEEP_QUERY_EXPANSION_ENABLED:-false}
       # Read only when the extractor mode is openai_compatible (see extraction_worker).
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
@@ -203,7 +206,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.0-personal@sha256:9cbebc87f3647ce37dd77abf9c3719b3ef2937ec947fac399a6216d51d0cac43}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.1-personal@sha256:2247f51ea5ea1e89705f0882b23f30b109183c31e020f53e864e38356e2b0da5}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]
