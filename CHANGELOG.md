@@ -6,6 +6,7 @@
 
 ## Unreleased
 
+- fixed: `bin/culva-local init --no-bearer` no longer prints the local bearer token, matching the CLI flag and keeping credentials out of terminal logs
 - fixed: `bin/culva-local` generates the Ed25519 evidence seed for new installs and appends one to existing env files, and Umbrel `exports.sh` derives it from app entropy, so the required EdDSA seed is present before Compose starts
 - fixed: the direct and Umbrel Compose files now forward the multi-premise, span-heading and gateway recall timeout settings used by the source Compose file
 - fixed: the Umbrel package now matches the source/image templates: collaboration and event spools live under `/data/collab` and `/data/events`, local identity and EdDSA receipt defaults are forwarded, recall/extraction/selector settings are configurable, and per-service memory ceilings are restored
