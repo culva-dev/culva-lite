@@ -96,7 +96,10 @@ case "${1:-}" in
     # Print the one credential the operator needs, once. It is the same token
     # `endpoint` reports later; it also stays in the state file under /data.
     token=""
-    state_file="$CULVA_DATA_DIR/$(basename "$CULVA_LOCAL_STATE")"
+    case "$CULVA_LOCAL_STATE" in
+      /data/*) state_file="$CULVA_DATA_DIR/${CULVA_LOCAL_STATE#/data/}" ;;
+      *) state_file="$CULVA_DATA_DIR/$(basename "$CULVA_LOCAL_STATE")" ;;
+    esac
     if [ "$show_key" = 1 ] && [ -f "$state_file" ]; then
       token=$(sed -n 's/.*"internal_token": *"\([^"]*\)".*/\1/p' "$state_file" | head -n1)
     fi

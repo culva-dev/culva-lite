@@ -6,6 +6,7 @@
 
 ## Unreleased
 
+- fixed: the launcher resolves a nested `CULVA_LOCAL_STATE=/data/...` path correctly when printing the initial bearer token
 - fixed: `bin/culva-local demo` renders the verdict and verifies the envelope seal inside the API container, so the documented quickstart no longer requires host Python
 - fixed: the launcher validates the existing Ed25519 seed format and reports an empty/malformed value instead of silently failing Compose interpolation
 - fixed: `bin/culva-local init` and `endpoint` now honor `CULVA_PORT` from the installation env file as well as the shell, matching the Compose port mapping
