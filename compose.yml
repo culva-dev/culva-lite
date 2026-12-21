@@ -1,7 +1,7 @@
 # Direct-install compose. No build: every service pulls a published image.
 #
-#   CULVA_IMAGE=ghcr.io/culva-dev/culva-personal:0.2.2-personal
-#   CULVA_EMBED_IMAGE=ghcr.io/culva-dev/culva-personal-embed:0.2.2-personal
+#   CULVA_IMAGE=ghcr.io/culva-dev/culva-personal:0.2.3-personal
+#   CULVA_EMBED_IMAGE=ghcr.io/culva-dev/culva-personal-embed:0.2.3-personal
 #
 # The defaults below pin the release tag and its digest. Override both only
 # together, and pin the digest again if you point at another release.
@@ -87,7 +87,7 @@ services:
         condition: service_healthy
 
   embedding:
-    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.2-personal@sha256:2019d69065c14ca3eaef8971c19d769dde48c014d331921a174ef9d2970e4d02}
+    image: ${CULVA_EMBED_IMAGE:-ghcr.io/culva-dev/culva-personal-embed:0.2.3-personal@sha256:325f934ba711d39392683cdd349971e9161a395aa42bfdd3be56e6771c342b27}
     entrypoint: []
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "integrations.recall.embedding_service:app", "--host", "0.0.0.0", "--port", "8003"]
@@ -103,7 +103,7 @@ services:
       retries: 10
 
   saas_api:
-    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.2-personal@sha256:c6e2f7c4fe25b858b140cc18d1940c66ab5a66c783e14ec4f9a00465a4887674}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.3-personal@sha256:581ee5e26bace45b3ecc121d9546455b5b3af8676e19d5ff10458ec69799fe8f}
     ports:
       - "127.0.0.1:${CULVA_PORT:-8790}:8000"
     volumes:
@@ -134,6 +134,7 @@ services:
       # Recall behaviours the hosted stack runs by default.
       CULVA_RECALL_ABSTAIN_FUSED_FLOOR_ENABLED: ${CULVA_RECALL_ABSTAIN_FUSED_FLOOR_ENABLED:-true}
       CULVA_RECALL_DIRECTIVE_CLAUSE_SUPPORT_ENABLED: ${CULVA_RECALL_DIRECTIVE_CLAUSE_SUPPORT_ENABLED:-true}
+      CULVA_RECALL_ABSENT_TERM_TOLERANCE_ENABLED: ${CULVA_RECALL_ABSENT_TERM_TOLERANCE_ENABLED:-true}
       CULVA_RECALL_DEEP_SOURCE_BREADTH_ENABLED: ${CULVA_RECALL_DEEP_SOURCE_BREADTH_ENABLED:-true}
       CULVA_RECALL_DEEP_SOURCE_BREADTH_MIN_SOURCES: ${CULVA_RECALL_DEEP_SOURCE_BREADTH_MIN_SOURCES:-12}
       CULVA_RECALL_AMBIENT_ASSISTANT_FILTER: ${CULVA_RECALL_AMBIENT_ASSISTANT_FILTER:-true}
@@ -207,7 +208,7 @@ services:
       retries: 30
 
   extraction_worker:
-    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.2-personal@sha256:c6e2f7c4fe25b858b140cc18d1940c66ab5a66c783e14ec4f9a00465a4887674}
+    image: ${CULVA_IMAGE:-ghcr.io/culva-dev/culva-personal:0.2.3-personal@sha256:581ee5e26bace45b3ecc121d9546455b5b3af8676e19d5ff10458ec69799fe8f}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["python", "-m", "integrations.recall.worker"]
